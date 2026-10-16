@@ -1,10 +1,50 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
-    "assist": { "actions": { "source": { "organizeImports": "on" } } },
-    "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
-    "linter": { "enabled": true, "rules": { "preset": "recommended" } },
-    "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "asNeeded", "trailingCommas": "all" } },
+    "assist": {
+        "actions": {
+            "source": {
+                "organizeImports": "on"
+            }
+        }
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 120
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended"
+        }
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double",
+            "semicolons": "asNeeded",
+            "trailingCommas": "all"
+        }
+    },
     "files": {
-        "includes": ["apps/*/src/**", "packages/*/src/**", "packages/*/*.json", "*.json", "!pnpm-lock.yaml"]
+        "includes": [
+            "apps/*/src/**",
+            "!apps/*/src/**/*.svelte",
+            "!apps/*/src/app.html",
+            "!apps/web/src/lib/i18n/messages.js",
+            "apps/*/*.ts",
+            "apps/*/package.json",
+            "apps/*/tsconfig.json",
+            "packages/*/src/**",
+            "packages/*/*.json",
+            "*.json",
+            "!pnpm-lock.yaml",
+            "!skills-lock.json"
+        ]
+    },
+    "css": {
+        "parser": {
+            "tailwindDirectives": true
+        }
     }
 }

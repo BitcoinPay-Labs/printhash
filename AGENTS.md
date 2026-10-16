@@ -6,7 +6,10 @@
 
 ```sh
 DISABLE_TELEMETRY=1 pnpm dlx skills add philtzjp/skills -a claude-code -a codex -a cursor -s github -s japanese -s turborepo -s conventions -y
+DISABLE_TELEMETRY=1 pnpm dlx skills add artouc/stop-describe-ui -a claude-code -a codex -a cursor -y
 ```
+
+UI の文言は stop-describing-ui スキルに従い、画面を説明する文を書きません。見た目は Philtz の BI（https://bi-workspace.philtz.workers.dev/bi）に従います。
 
 ## マージ
 
