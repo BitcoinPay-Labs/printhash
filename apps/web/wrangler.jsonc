@@ -1,0 +1,16 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    // UI の確認用に、Original SIN Architecture のアカウントへ仮でデプロイする
+    "name": "printhash",
+    "account_id": "5c2ac06ed7c88ba0dae31a8ca2454dec",
+    "main": ".svelte-kit/cloudflare/_worker.js",
+    "compatibility_date": "2026-10-16",
+    "compatibility_flags": ["nodejs_als"],
+    "assets": {
+        "binding": "ASSETS",
+        "directory": ".svelte-kit/cloudflare"
+    },
+    "observability": {
+        "enabled": true
+    }
+}

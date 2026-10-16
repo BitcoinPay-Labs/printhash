@@ -7,12 +7,14 @@
         "build": "vite build",
         "preview": "vite preview",
         "prepare": "svelte-kit sync || echo ''",
-        "check:types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+        "check:types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+        "deploy": "vite build && wrangler deploy",
+        "deploy:check": "vite build && wrangler deploy --dry-run"
     },
     "devDependencies": {
         "@lucide/svelte": "^1.57.0",
         "@printhash/tsconfig": "workspace:*",
-        "@sveltejs/adapter-vercel": "^7.0.0",
+        "@sveltejs/adapter-cloudflare": "^8.0.1",
         "@sveltejs/kit": "^3.0.0",
         "@sveltejs/vite-plugin-svelte": "^7.2.0",
         "@tailwindcss/vite": "^4.3.0",
@@ -20,7 +22,8 @@
         "svelte-check": "^4.6.0",
         "tailwindcss": "^4.3.0",
         "typescript": "^6.0.3",
-        "vite": "^8.3.0"
+        "vite": "^8.3.0",
+        "wrangler": "^4.151.0"
     },
     "imports": {
         "#lib": "./src/lib/index.js",
