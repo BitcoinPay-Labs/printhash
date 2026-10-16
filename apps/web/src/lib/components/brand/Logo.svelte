@@ -4,7 +4,7 @@
 </script>
 
 <span
-    class="inline-block font-semibold leading-none tracking-[-0.045em] text-ink {className}"
+    class="wordmark inline-block font-semibold leading-none tracking-[-0.045em] text-ink {className}"
     style:font-size="{size}px"
     style:font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">PrintHash.</span
 >

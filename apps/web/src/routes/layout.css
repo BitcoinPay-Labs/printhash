@@ -72,6 +72,19 @@ body {
     outline-offset: 2px;
 }
 
+/*
+ * 日本語の字間。欧文に合わせた詰めは和文では窮屈なので、日本語のときだけ開ける。
+ * Tailwind のユーティリティはレイヤーの中にあり、レイヤーの外のこの指定が勝つ。
+ * 欧文のワードマークと等幅の文字は対象にしない
+ */
+:root:lang(ja) body {
+    letter-spacing: 0.02em;
+}
+
+:root:lang(ja) :is(h1, h2, h3, [class*="tracking-[-"]):not(.wordmark, .hash, .font-mono) {
+    letter-spacing: 0.05em;
+}
+
 /* BI に従い線は 1px の 1 種類だけにする。アイコンの線も細くそろえる */
 svg.lucide-icon,
 svg.lucide {
