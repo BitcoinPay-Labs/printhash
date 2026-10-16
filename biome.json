@@ -1,0 +1,10 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+    "assist": { "actions": { "source": { "organizeImports": "on" } } },
+    "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
+    "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+    "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "asNeeded", "trailingCommas": "all" } },
+    "files": {
+        "includes": ["apps/*/src/**", "packages/*/src/**", "packages/*/*.json", "*.json", "!pnpm-lock.yaml"]
+    }
+}

@@ -1,0 +1,4 @@
+{
+    "extends": "@printhash/tsconfig/base.json",
+    "include": ["src"]
+}

@@ -1,0 +1,28 @@
+{
+    "name": "printhash",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "turbo run build",
+        "dev": "turbo run dev",
+        "check:types": "turbo run check:types",
+        "lint": "biome check . && turbo run lint",
+        "format": "biome check --write .",
+        "test": "turbo run test"
+    },
+    "devEngines": {
+        "packageManager": {
+            "name": "pnpm",
+            "version": "^11.0.9",
+            "onFail": "download"
+        }
+    },
+    "engines": {
+        "node": ">=24"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "^2.5.15",
+        "turbo": "^2.11.8",
+        "typescript": "^7.0.2"
+    }
+}
