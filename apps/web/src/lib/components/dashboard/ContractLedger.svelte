@@ -166,18 +166,19 @@
                             <a href="/c#{item.txid}" class="block text-[14.5px] leading-snug font-medium text-ink">{item.title}</a>
                             <span class="hash mt-1 block text-[12px] text-ink-3" title={item.txid}>{shortHash(item.txid)}</span>
                             <div class="mt-2.5"><StatusBadge status={item.status} /></div>
-                            <dl class="mt-3 grid grid-cols-3 gap-x-3 border-t border-dashed border-rule pt-2.5">
-                                <div>
-                                    <dt class="text-[11px] text-ink-3">{d.role}</dt>
-                                    <dd class="mt-0.5 text-[12.5px] text-ink-2">{s.role[item.role]}</dd>
+                            <!-- スマホでは縦に並べ、見出しを左に置く。sm 以上は 3 列にする -->
+                            <dl class="mt-3 grid grid-cols-1 gap-y-2 border-t border-dashed border-rule pt-2.5 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-0">
+                                <div class="flex items-baseline gap-3 sm:block">
+                                    <dt class="w-20 shrink-0 text-[11px] text-ink-3 sm:w-auto">{d.role}</dt>
+                                    <dd class="text-[12.5px] text-ink-2 sm:mt-0.5">{s.role[item.role]}</dd>
                                 </div>
-                                <div>
-                                    <dt class="text-[11px] text-ink-3">{d.confirmations}</dt>
-                                    <dd class="mt-0.5">{@render confirmationsCell(item)}</dd>
+                                <div class="flex items-baseline gap-3 sm:block">
+                                    <dt class="w-20 shrink-0 text-[11px] text-ink-3 sm:w-auto">{d.confirmations}</dt>
+                                    <dd class="sm:mt-0.5">{@render confirmationsCell(item)}</dd>
                                 </div>
-                                <div class="min-w-0">
-                                    <dt class="text-[11px] text-ink-3">{d.updated}</dt>
-                                    <dd class="mt-0.5 leading-tight">{@render updatedCell(item)}</dd>
+                                <div class="flex min-w-0 items-baseline gap-3 sm:block">
+                                    <dt class="w-20 shrink-0 text-[11px] text-ink-3 sm:w-auto">{d.updated}</dt>
+                                    <dd class="leading-tight sm:mt-0.5">{@render updatedCell(item)}</dd>
                                 </div>
                             </dl>
                             <div class="mt-3 -ml-2 flex flex-wrap items-center gap-1">
