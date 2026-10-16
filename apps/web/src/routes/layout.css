@@ -119,30 +119,6 @@ svg.lucide {
 }
 
 /*
- * BI の可変グリッド。本文の列の中に、黄金比で不均等に区切った縦線を K34 で引く。
- * 外側の 2 本を列の左右の端に重ね、内側の線は 1 : φ の比で置く。左右対称にしない
- */
-.phi-grid {
-    background-image:
-        linear-gradient(var(--rule-strong), var(--rule-strong)),
-        linear-gradient(var(--rule-strong), var(--rule-strong)),
-        linear-gradient(var(--rule-strong), var(--rule-strong)),
-        linear-gradient(var(--rule-strong), var(--rule-strong)),
-        linear-gradient(var(--rule-strong), var(--rule-strong)), linear-gradient(var(--rule-strong), var(--rule-strong));
-    background-repeat: no-repeat;
-    background-size: 1px 100%;
-    background-origin: content-box;
-    background-clip: content-box;
-    background-position:
-        0% 0,
-        23.6% 0,
-        38.2% 0,
-        61.8% 0,
-        85.4% 0,
-        100% 0;
-}
-
-/*
  * ページの入れ物。本文、ヘッダー、フッターはこのどちらかだけで組み、左右の端をそろえる。
  * 余白は BI の 16px の段にする
  */

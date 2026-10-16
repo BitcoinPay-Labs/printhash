@@ -10,7 +10,7 @@
 <svelte:head><title>{page.status} · PrintHash.</title></svelte:head>
 
 <section>
-    <div class="container-page phi-grid flex min-h-[64vh] flex-col justify-end pb-16">
+    <div class="container-page flex min-h-[72svh] flex-col justify-end pb-16 sm:min-h-[64vh]">
         <p class="font-mono text-[11px] text-ink-3">{page.status}</p>
         <h1 class="mt-4 text-[38px] leading-[1.12] font-medium tracking-[-0.035em] sm:text-[56px]">
             {notFound ? i18n.t.errorPage.notFound : i18n.t.errorPage.failed}

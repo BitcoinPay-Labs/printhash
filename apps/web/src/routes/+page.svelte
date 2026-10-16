@@ -1,6 +1,6 @@
 <script lang="ts">
     /*
-     * トップ。上は BI の大見出しと黄金比のグリッド、下は beautifului のように番号付きの節で、契約の 3 段階を実物の部品で見せる。
+     * トップ。上は BI の大見出しと広い余白、下は beautifului のように番号付きの節で、契約の 3 段階を実物の部品で見せる。
      * 文言は stop-describing-ui に従い、機能の説明を書かない。知らないと取り返しがつかないことだけを、アイコン付きの 1 行で残す
      */
     import ArrowRight from "@lucide/svelte/icons/arrow-right"
@@ -47,7 +47,7 @@
 <svelte:head><title>PrintHash.</title></svelte:head>
 
 <section>
-    <div class="container-page phi-grid flex min-h-[52vh] flex-col justify-end pt-24 pb-14 sm:min-h-[72vh]">
+    <div class="container-page flex min-h-[78svh] flex-col justify-end pt-24 pb-14 sm:min-h-[72vh]">
         <h1
             class="text-[30px] leading-[1.12] font-medium tracking-[-0.035em] [word-break:auto-phrase] sm:text-[52px]"
         >
