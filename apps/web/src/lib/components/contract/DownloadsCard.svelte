@@ -20,7 +20,6 @@
 <section class="{cardClass} p-5 sm:p-6">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class={sectionTitleClass}>{d.title}</h2>
-        <span class="text-[12px] {executed ? 'text-ok' : 'text-ink-3'}">{d.mode(t.renderMode[mode])}</span>
     </div>
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
         <div>

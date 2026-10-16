@@ -36,7 +36,7 @@
     import RequireKey from "#lib/components/key/RequireKey.svelte"
     import CopyButton from "#lib/components/ui/CopyButton.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
-    import { eyebrowClass, pageTitleClass } from "#lib/components/ui/styles.js"
+    import { pageTitleClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { type SheetField, sampleDocument } from "#lib/mock/data.js"
 
@@ -148,7 +148,7 @@
 </script>
 
 <svelte:head>
-    <title>{c.eyebrow} · PrintHash</title>
+    <title>{sampleDocument.title} · PrintHash</title>
 </svelte:head>
 
 <RequireKey contractNote>
@@ -161,7 +161,6 @@
     {:else if scenario}
         <div class="container-page pt-8 pb-24 lg:pt-12">
             <header>
-                <p class={eyebrowClass}>{c.eyebrow}</p>
                 <h1 class="{pageTitleClass} mt-2">{sampleDocument.title}</h1>
                 <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="text-[12px] text-ink-3">{c.address}</span>

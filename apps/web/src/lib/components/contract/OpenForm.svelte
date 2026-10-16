@@ -4,7 +4,7 @@
     import { goto } from "$app/navigation"
     import Button from "#lib/components/ui/Button.svelte"
     import Field from "#lib/components/ui/Field.svelte"
-    import { cardClass, eyebrowClass, inputClass, pageTitleClass } from "#lib/components/ui/styles.js"
+    import { cardClass, inputClass, pageTitleClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
 
     const c = $derived(i18n.t.contractPage)
@@ -27,7 +27,6 @@
 </script>
 
 <section class="container-page py-14 sm:py-20">
-    <p class={eyebrowClass}>{c.eyebrow}</p>
     <h1 class="{pageTitleClass} mt-2">{c.openTitle}</h1>
     <form class="{cardClass} mt-8 space-y-4 p-5 sm:p-6" onsubmit={submit} novalidate>
         <Field label={c.openLabel} for="{id}-txid" {error}>

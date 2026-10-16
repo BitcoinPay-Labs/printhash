@@ -105,7 +105,7 @@
         {#if view.kind === "tooLarge"}
             <Notice tone="danger" icon={FileWarning} class="mt-4">{d.bscTooLarge}</Notice>
         {/if}
-        <label class="{buttonClass('secondary', 'md', 'mt-4 w-full cursor-pointer')} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]">
+        <label class="{buttonClass('secondary', 'md', 'mt-4 w-full cursor-pointer')} focus-within:outline-1 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]">
             <input type="file" accept=".bsc" class="sr-only" onchange={choose} />
             <FileArchive class="size-4" />{d.bscChoose}
         </label>

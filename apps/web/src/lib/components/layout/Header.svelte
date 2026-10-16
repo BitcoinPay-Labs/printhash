@@ -8,7 +8,6 @@
     import { session } from "#lib/session.svelte.js"
     import LocaleToggle from "./LocaleToggle.svelte"
     import TestnetBadge from "./TestnetBadge.svelte"
-    import ThemeToggle from "./ThemeToggle.svelte"
 
     let menuOpen = $state(false)
     const nav = $derived([
@@ -49,7 +48,6 @@
                     <span class="hash">{session.key.fp}</span>
                 </button>
             {/if}
-            <ThemeToggle />
             <LocaleToggle class="hidden sm:inline-flex" />
             <button
                 type="button"

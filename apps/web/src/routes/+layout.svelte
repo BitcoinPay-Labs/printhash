@@ -6,14 +6,12 @@
     import Header from "#lib/components/layout/Header.svelte"
     import { i18n } from "#lib/i18n.svelte.js"
     import { session } from "#lib/session.svelte.js"
-    import { theme } from "#lib/theme.svelte.js"
     import type { LayoutProps } from "./$types"
 
     let { children }: LayoutProps = $props()
 
     onMount(() => {
         i18n.restore()
-        theme.restore()
         session.restore()
     })
 

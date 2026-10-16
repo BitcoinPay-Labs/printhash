@@ -11,7 +11,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
     /* 通常の主操作。K100 の塗りに K2 の文字 */
     primary: "bg-ink text-paper hover:bg-ink-2",
     /* 署名と送信のように取り消せない操作。主操作と同じ塗りにし、押す前の確認で区別する */
-    commit: "bg-ink text-paper shadow-[0_0_0_3px_var(--rule)] hover:bg-ink-2",
+    commit: "bg-ink text-paper hover:bg-ink-2",
     secondary: "bg-raised text-ink shadow-1 hover:bg-surface",
     ghost: "text-ink-2 hover:bg-hover hover:text-ink",
     /* BI に従い、エラーの色は線と文字だけに使い、面は塗らない */
@@ -50,7 +50,7 @@ export const toneClass: Record<Tone, string> = {
 }
 
 export const inputClass =
-    "h-10 w-full rounded-md border border-control bg-raised px-3 text-[14px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-ink focus:outline-none focus:shadow-[0_0_0_3px_var(--rule)] aria-invalid:border-danger"
+    "h-10 w-full rounded-md border border-control bg-raised px-3 text-[14px] text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] focus:border-ink focus:outline-none aria-invalid:border-danger"
 
 /* 文字だけの小さな操作。コピーや共有に使う */
 export const textActionClass =

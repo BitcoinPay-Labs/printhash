@@ -3,8 +3,6 @@
 @import "@fontsource/jetbrains-mono/500.css";
 @import "../lib/styles/tokens.css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 @theme inline {
     --color-paper: var(--paper);
     --color-surface: var(--surface);
@@ -70,8 +68,14 @@ body {
 }
 
 :focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 1px solid var(--focus);
     outline-offset: 2px;
+}
+
+/* BI に従い線は 1px の 1 種類だけにする。アイコンの線も細くそろえる */
+svg.lucide-icon,
+svg.lucide {
+    stroke-width: 1.5;
 }
 
 /* ハッシュとアドレスは等幅で、数字の幅をそろえる */

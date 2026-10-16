@@ -12,7 +12,7 @@
     class="flex size-full items-end rounded-[2px] border p-[3%] {mine
         ? 'border-[#000000] bg-[#000000]/8'
         : 'border-[#777777] bg-[#777777]/8'} {field.filled ? 'border-transparent bg-transparent' : 'border-dashed'} {selected
-        ? 'ring-2 ring-[#000000] ring-offset-1'
+        ? 'ring-1 ring-[#000000] ring-offset-1'
         : ''} {highlight ? 'animate-pulse' : ''}"
 >
     {#if field.filled && field.kind === "signature"}

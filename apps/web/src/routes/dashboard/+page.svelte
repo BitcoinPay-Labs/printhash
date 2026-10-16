@@ -1,5 +1,4 @@
 <script lang="ts">
-    import Ban from "@lucide/svelte/icons/ban"
     import CloudOff from "@lucide/svelte/icons/cloud-off"
     import Plus from "@lucide/svelte/icons/plus"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
@@ -95,12 +94,9 @@
                     <Button href="/new" variant="primary"><Plus class="size-4" />{i18n.t.newContract.upload.choose}</Button>
                 {:else}
                     <!-- リレーが使えない間は作成できないので、押せないことと理由を並べて見せる -->
-                    <Button variant="primary" disabled aria-describedby="new-disabled-reason">
+                    <Button variant="primary" disabled>
                         <Plus class="size-4" />{i18n.t.newContract.upload.choose}
                     </Button>
-                    <p id="new-disabled-reason" class="mt-1.5 flex items-center gap-1 text-[12px] text-ink-3 sm:justify-end">
-                        <Ban class="size-3" />{r.writesDisabled}
-                    </p>
                 {/if}
             </div>
         </header>

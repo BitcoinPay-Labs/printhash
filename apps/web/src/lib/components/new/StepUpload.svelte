@@ -80,7 +80,7 @@
     $effect(() => {
         const titleOk = title.trim().length > 0 && [...title.trim()].length <= MAX_TITLE
         canNext = phase === "ready" && ack && titleOk
-        blocker = phase === "ready" && !ack ? u.ackRequired : null
+        blocker = null
     })
 
     // 本物ではここで PDF を読み、ページごとに変換する。モックでは段階だけを順に見せる

@@ -6,7 +6,6 @@
     import ArrowRight from "@lucide/svelte/icons/arrow-right"
     import CircleCheck from "@lucide/svelte/icons/circle-check"
     import FilePlus from "@lucide/svelte/icons/file-plus"
-    import HardDrive from "@lucide/svelte/icons/hard-drive"
     import RefreshCw from "@lucide/svelte/icons/refresh-cw"
     import Trash2 from "@lucide/svelte/icons/trash-2"
     import StatusBadge from "#lib/components/doc/StatusBadge.svelte"
@@ -193,11 +192,6 @@
         </ol>
     {/if}
 
-    <footer class="border-t border-rule px-4 py-3 sm:px-5">
-        <p class="flex items-center gap-1.5 text-[12px] text-ink-3">
-            <HardDrive class="size-3.5" />{d.localOnly}
-        </p>
-    </footer>
 </section>
 
 <Dialog open={forgetting !== null} onclose={() => (forgetting = null)} title={d.forget} width="sm">

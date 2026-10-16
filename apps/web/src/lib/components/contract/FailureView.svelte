@@ -3,7 +3,6 @@
      * 契約を表示できないときの全画面。色は状態の色に合わせ、赤は検証の失敗と当事者でない場合だけに使う。
      * 原因は 1 行ずつ示し、次に取れる操作をボタンで置く。
      */
-    import CircleAlert from "@lucide/svelte/icons/circle-alert"
     import Download from "@lucide/svelte/icons/download"
     import FileQuestion from "@lucide/svelte/icons/file-question"
     import FileSearch from "@lucide/svelte/icons/file-search"
@@ -15,7 +14,7 @@
     import { statusTone } from "#lib/components/doc/status.js"
     import Button from "#lib/components/ui/Button.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
-    import { cardClass, eyebrowClass, toneClass } from "#lib/components/ui/styles.js"
+    import { cardClass, toneClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { session } from "#lib/session.svelte.js"
     import { type FailureCode, failureReasons } from "./mock.js"
@@ -38,7 +37,6 @@
 </script>
 
 <section class="container-page py-14 sm:py-20">
-    <p class={eyebrowClass}>{c.eyebrow}</p>
     <div class="{cardClass} mt-4 overflow-hidden">
         <div class="flex items-start gap-4 border-b border-rule p-5 sm:p-6">
             <span class="grid size-10 shrink-0 place-items-center rounded-full border {toneClass[statusTone[code]]}">
@@ -53,15 +51,6 @@
             </div>
         </div>
 
-        {#if code !== "NOT_A_PARTY"}
-        <ul class="space-y-2 p-5 sm:px-6">
-            {#each failureReasons[code] as reason (reason)}
-                <li class="flex gap-2.5 text-[13.5px] text-ink-2">
-                    <CircleAlert class="mt-1 size-4 shrink-0 text-ink-3" />{t.status.reasons[reason]}
-                </li>
-            {/each}
-        </ul>
-        {/if}
 
         {#if code === "NOT_A_PARTY" && session.key}
             <div class="m-5 rounded-md bg-surface px-4 py-3 sm:mx-6">

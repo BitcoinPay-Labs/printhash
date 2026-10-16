@@ -74,7 +74,7 @@
                               ? 'border-ink'
                               : 'border-rule-strong'}"
                     >
-                        {#if index < step}<Check class="size-3.5" strokeWidth={3} />{:else if index === step}<LoaderCircle
+                        {#if index < step}<Check class="size-3.5" strokeWidth={1.5} />{:else if index === step}<LoaderCircle
                                 class="size-3.5 animate-spin"
                             />{/if}
                     </span>
@@ -84,11 +84,11 @@
         </ol>
     {:else}
         <div class="space-y-5">
-            <p class="flex gap-2.5 rounded-md bg-accent-soft px-3 py-2.5 text-[13.5px] text-ink">
+            <p class="flex gap-2.5 text-[13px] text-ink">
                 <TriangleAlert class="mt-0.5 size-4 shrink-0 text-accent" />{consequence}
             </p>
             {#if kind !== "accept"}
-                <Field label={c.reasonLabel} hint={c.reasonHint} for="{id}-reason">
+                <Field label={c.reasonLabel} for="{id}-reason">
                     <textarea
                         id="{id}-reason"
                         rows="3"

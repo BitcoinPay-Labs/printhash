@@ -6,7 +6,6 @@
     import Ban from "@lucide/svelte/icons/ban"
     import Check from "@lucide/svelte/icons/check"
     import Clock from "@lucide/svelte/icons/clock"
-    import FlaskConical from "@lucide/svelte/icons/flask-conical"
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
     import Lock from "@lucide/svelte/icons/lock"
     import RotateCw from "@lucide/svelte/icons/rotate-cw"
@@ -155,7 +154,6 @@
         <section class="space-y-3 border-t border-rule pt-5">
             <ul class="space-y-1.5 text-[12.5px] text-ink-2">
                 <li class="flex items-start gap-2"><Ban class="mt-0.5 size-3.5 shrink-0" />{r.irreversible}</li>
-                <li class="flex items-start gap-2"><FlaskConical class="mt-0.5 size-3.5 shrink-0" />{r.testnet}</li>
             </ul>
 
             {#if failure && !sending}

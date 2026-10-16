@@ -49,9 +49,8 @@
 
 <section>
     <div class="container-page phi-grid flex min-h-[52vh] flex-col justify-end pt-24 pb-14 sm:min-h-[72vh]">
-        <p class="font-mono text-[11px] text-ink-3">{h.badge}</p>
         <h1
-            class="mt-5 text-[30px] leading-[1.12] font-medium tracking-[-0.035em] [word-break:auto-phrase] sm:text-[52px]"
+            class="text-[30px] leading-[1.12] font-medium tracking-[-0.035em] [word-break:auto-phrase] sm:text-[52px]"
         >
             {h.title}
         </h1>
@@ -77,7 +76,7 @@
         </li>
     </ul>
 
-    <Showcase index={1} title={h.how[0]?.title.replace(/^\d+\.\s*/, "") ?? ""} caption={ja ? "PDF・相手・欄・署名" : "PDF · counterparty · fields · signature"}>
+    <Showcase index={1} title={h.how[0]?.title.replace(/^\d+\.\s*/, "") ?? ""}>
         <div class="w-full max-w-[240px]">
             <PaperSheet page={1} title={prepare === "upload" ? undefined : sampleDocument.title} fields={prepareFields} />
         </div>
@@ -95,7 +94,7 @@
         {/snippet}
     </Showcase>
 
-    <Showcase index={2} title={h.how[1]?.title.replace(/^\d+\.\s*/, "") ?? ""} caption="BSV testnet">
+    <Showcase index={2} title={h.how[1]?.title.replace(/^\d+\.\s*/, "") ?? ""}>
         <div class="flex w-full max-w-[360px] flex-col items-center gap-8">
             {#key record}<PixelLoader label={recordLabel} />{/key}
             <div class="w-full rounded-md bg-raised px-3 py-2.5 shadow-1">
@@ -117,7 +116,7 @@
         {/snippet}
     </Showcase>
 
-    <Showcase index={3} title={h.how[2]?.title.replace(/^\d+\.\s*/, "") ?? ""} caption={ja ? "同意・辞退" : "Accept · decline"}>
+    <Showcase index={3} title={h.how[2]?.title.replace(/^\d+\.\s*/, "") ?? ""}>
         <div class="w-full max-w-[360px]">
             {#if answer === "ask"}
                 <div class="rounded-lg bg-raised p-4 shadow-1">

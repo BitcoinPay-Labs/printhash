@@ -7,7 +7,7 @@
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
     import RadioTower from "@lucide/svelte/icons/radio-tower"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
-    import { cardClass, eyebrowClass, pageTitleClass } from "#lib/components/ui/styles.js"
+    import { cardClass, pageTitleClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
 
     let { txid, propagating = false }: { txid: string; propagating?: boolean } = $props()
@@ -36,7 +36,6 @@
 </script>
 
 <section class="container-page py-14 sm:py-20" aria-busy="true">
-    <p class={eyebrowClass}>{t.contractPage.eyebrow}</p>
     <h1 class="{pageTitleClass} mt-2">{t.contractPage.loadingTitle}</h1>
     <HashStrip value={txid} class="mt-3 text-[12px] text-ink-3" />
 

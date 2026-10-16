@@ -17,7 +17,6 @@
     import { cardClass, eyebrowClass, inputClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { contracts, sampleDocument, sampleFields } from "#lib/mock/data.js"
-    import { theme } from "#lib/theme.svelte.js"
 
     const groups = [
         { name: "Brand", tokens: ["beige", "k100", "k55", "k34", "k2"] },
@@ -35,11 +34,6 @@
     }
 
     onMount(readTokens)
-    $effect(() => {
-        // テーマを切り替えたら値を読み直す。属性の付け替えを待ってから読む
-        void theme.current
-        requestAnimationFrame(readTokens)
-    })
 
     const signed = sampleFields.map((f) => ({ ...f, page: 1, filled: true, value: f.kind === "date" ? "2026-10-16" : "120 Market Street" }))
 </script>

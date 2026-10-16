@@ -84,7 +84,7 @@
 {#snippet fieldView(field: SheetField)}
     {#if field.assignee === "issuer"}
         <div
-            class="size-full rounded-[2px] {activeId === field.id ? 'ring-2 ring-sheet-ink ring-offset-1 ring-offset-sheet' : ''}"
+            class="size-full rounded-[2px] {activeId === field.id ? 'ring-1 ring-sheet-ink ring-offset-1 ring-offset-sheet' : ''}"
         >
             <SheetFieldView {field} highlight={activeId === field.id && !field.filled} />
         </div>

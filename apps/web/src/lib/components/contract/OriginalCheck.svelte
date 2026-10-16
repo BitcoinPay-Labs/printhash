@@ -4,7 +4,6 @@
      * モックなのでハッシュは計算せず、ファイル名とサイズが申告と同じなら一致とみなす。
      */
     import CircleCheck from "@lucide/svelte/icons/circle-check"
-    import CircleDashed from "@lucide/svelte/icons/circle-dashed"
     import FileUp from "@lucide/svelte/icons/file-up"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
@@ -35,15 +34,13 @@
 
     <div class="mt-3" aria-live="polite">
         {#if picked?.ok}
-            <p class="flex gap-2 rounded-md bg-ok-soft px-3 py-2.5 text-[13px] text-ok">
-                <CircleCheck class="mt-0.5 size-4 shrink-0" />{o.match(picked.name)}
+            <p class="flex gap-2 text-[13px] text-ink">
+                <CircleCheck class="mt-0.5 size-4 shrink-0 text-ok" />{o.match(picked.name)}
             </p>
         {:else if picked}
-            <p class="flex gap-2 rounded-md bg-danger-soft px-3 py-2.5 text-[13px] text-danger" role="alert">
-                <TriangleAlert class="mt-0.5 size-4 shrink-0" />{o.mismatch(picked.name)}
+            <p class="flex gap-2 text-[13px] text-ink" role="alert">
+                <TriangleAlert class="mt-0.5 size-4 shrink-0 text-danger" />{o.mismatch(picked.name)}
             </p>
-        {:else}
-            <p class="flex gap-2 text-[13px] text-ink-3"><CircleDashed class="mt-0.5 size-4 shrink-0" />{o.notChecked}</p>
         {/if}
     </div>
 

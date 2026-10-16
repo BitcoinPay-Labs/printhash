@@ -199,7 +199,7 @@
     <div class="relative size-full touch-none cursor-move" onpointerdown={(event) => startDrag(event, field, "move")}>
         <SheetFieldView {field} selected={selectedId === field.id} />
         {#if badIds.has(field.id)}
-            <span class="pointer-events-none absolute inset-0 rounded-[2px] ring-2 ring-danger"></span>
+            <span class="pointer-events-none absolute inset-0 rounded-[2px] ring-1 ring-danger"></span>
         {/if}
         {#if selectedId === field.id}
             <span
@@ -376,13 +376,11 @@
 
         <!-- 次へ進む条件 -->
         <section class="space-y-2 border-t border-rule pt-4">
-            <h2 class="text-[13px] font-semibold text-ink-2">{f.rulesTitle}</h2>
             <ul class="space-y-1.5">
                 {#each [[ruleIssuer, f.ruleIssuer], [ruleCounterparty, f.ruleCounterparty]] as const as [met, text] (text)}
-                    <li class="flex items-center gap-2 text-[13px] {met ? 'text-ok' : 'text-ink-2'}">
-                        {#if met}<CircleCheck class="size-4 shrink-0" />{:else}<Circle class="size-4 shrink-0 text-ink-3" />{/if}
+                    <li class="flex items-center gap-2 text-[13px] text-ink">
+                        {#if met}<CircleCheck class="size-4 shrink-0 text-ok" />{:else}<Circle class="size-4 shrink-0 text-ink-3" />{/if}
                         <span class="flex-1">{text}</span>
-                        <span class="font-mono text-[11px] {met ? 'text-ok' : 'text-ink-3'}">{met ? f.ruleMet : f.ruleUnmet}</span>
                     </li>
                 {/each}
             </ul>
