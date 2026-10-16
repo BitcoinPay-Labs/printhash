@@ -9,7 +9,7 @@ DISABLE_TELEMETRY=1 pnpm dlx skills add philtzjp/skills -a claude-code -a codex 
 DISABLE_TELEMETRY=1 pnpm dlx skills add artouc/stop-describing-ui -a claude-code -a codex -a cursor -y
 ```
 
-UI の文言は stop-describing-ui スキルに従い、画面を説明する文を書きません。見た目は Philtz の BI（https://bi-workspace.philtz.workers.dev/bi）に従います。
+UI の文言は stop-describing-ui スキルに従い、画面を説明する文を書きません。文言は部品に直接書かず、英語と日本語を `apps/web/src/lib/i18n/messages.js` に同じキーで足します。言語の切り替えはヘッダーの 1 か所だけにします。見た目は Philtz の BI（https://bi-workspace.philtz.workers.dev/bi）に従います。
 
 ## マージ
 

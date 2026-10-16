@@ -39,7 +39,6 @@
 
     const t = $derived(i18n.t)
     const a = $derived(i18n.t.contractPage.actions)
-    const ja = $derived(i18n.locale === "ja")
     const id = $props.id()
 
     const mine = $derived(fields.filter((f) => f.assignee === "counterparty"))
@@ -54,7 +53,7 @@
     )
     const closed = $derived(scenario.expiry === "closed")
     /* 締め切りは期限日の終わり。モックなので日付から固定で作る */
-    const deadline = $derived(formatDateTime(`${sampleDocument.expiry}T23:59:00+09:00`, i18n.locale))
+    const deadline = $derived(formatDateTime(`${sampleDocument.expiry}T23:59:00+09:00`, i18n.tag))
     const sentLabel = $derived(a.accept)
 
     function today() {
@@ -147,13 +146,13 @@
                 <PenLine class="size-4" />{a.accept}
             </Button>
             <Button variant="secondary" class="w-full" disabled={closed} onclick={() => onopen("decline")}>
-                <FileX class="size-4" />{ja ? "契約を辞退" : "Decline contract"}
+                <FileX class="size-4" />{t.contractPage.actions.declineContract}
             </Button>
         </div>
     {:else if canCancel}
         <div class="mt-4">
             <Button variant="secondary" class="w-full" onclick={() => onopen("cancel")}>
-                <Undo2 class="size-4" />{ja ? "契約を取り下げ" : "Withdraw contract"}
+                <Undo2 class="size-4" />{t.contractPage.actions.withdrawContract}
             </Button>
         </div>
     {/if}

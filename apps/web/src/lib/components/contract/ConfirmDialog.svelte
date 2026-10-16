@@ -29,7 +29,6 @@
     } = $props()
 
     const c = $derived(i18n.t.contractPage.confirm)
-    const ja = $derived(i18n.locale === "ja")
     const id = $props.id()
     let reason = $state("")
 
@@ -42,19 +41,7 @@
     const consequence = $derived(
         kind === "decline" ? c.declineNote : kind === "cancel" ? c.cancelNote : c.body,
     )
-    const sendLabel = $derived(
-        kind === "decline"
-            ? ja
-                ? "辞退を送信"
-                : "Send decline"
-            : kind === "cancel"
-              ? ja
-                  ? "取り下げを送信"
-                  : "Send withdrawal"
-              : ja
-                ? "署名して同意を送信"
-                : "Sign and send acceptance",
-    )
+    const sendLabel = $derived(kind === "decline" ? c.sendDecline : kind === "cancel" ? c.sendCancel : c.sendAccept)
     const steps = $derived([
         i18n.t.contractPage.progress.check,
         i18n.t.contractPage.progress.submit,

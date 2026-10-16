@@ -69,7 +69,7 @@
                     {#if sample}
                         <KeyValue label={d.listTitle}>{sample.title}</KeyValue>
                         {#if ok}
-                            <KeyValue label={i18n.locale === "ja" ? "状態" : "Status"}>
+                            <KeyValue label={d.status}>
                                 <StatusBadge status={sample.status} />
                             </KeyValue>
                         {/if}
@@ -77,7 +77,7 @@
                             <span class="hash text-[12.5px]" title={sample.txid}>{shortHash(sample.txid)}</span>
                         </KeyValue>
                     {/if}
-                    <KeyValue label={i18n.locale === "ja" ? "チェーンとの照合" : "Chain check"}>
+                    <KeyValue label={d.chainCheck}>
                         <span class="inline-flex items-start gap-1.5 text-ink">
                             {#if ok}<CircleCheck class="mt-0.5 size-3.5 shrink-0 text-ok" />{:else}<FileWarning class="mt-0.5 size-3.5 shrink-0 text-danger" />{/if}
                             {ok ? b.chainCheck.CONFIRMED : b.chainCheck.TX1_MISMATCH}

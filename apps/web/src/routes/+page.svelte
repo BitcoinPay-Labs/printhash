@@ -18,7 +18,6 @@
     import { contracts, sampleDocument, sampleFields } from "#lib/mock/data.js"
 
     const h = $derived(i18n.t.home)
-    const ja = $derived(i18n.locale === "ja")
     const txid = contracts[1]?.txid ?? ""
 
     /* 01 準備。切り替えで欄の配置と記入の進み具合を見せる */
@@ -65,14 +64,10 @@
     <ul class="dash-rule space-y-2.5 border-y py-8 text-[13px]">
         <li class="flex items-start gap-2.5"><FlaskConical class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{h.honesty[0]?.title}</li>
         <li class="flex items-start gap-2.5">
-            <KeyRound class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{ja
-                ? "秘密鍵をなくすと、誰も復元できません"
-                : "A lost private key cannot be recovered by anyone"}
+            <KeyRound class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{h.keyLost}
         </li>
         <li class="flex items-start gap-2.5">
-            <FileText class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{ja
-                ? "PDF 内の画像とロゴは署名の対象に含まれません"
-                : "Images and logos in the PDF are not signed"}
+            <FileText class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{h.imagesNotSigned}
         </li>
     </ul>
 
@@ -108,9 +103,9 @@
                 label={h.how[1]?.title ?? ""}
                 bind:value={record}
                 options={[
-                    { value: "reserve", label: ja ? "予約" : "Reserve" },
-                    { value: "sign", label: ja ? "署名" : "Sign" },
-                    { value: "submit", label: ja ? "送信" : "Send" },
+                    { value: "reserve", label: h.recordSteps.reserve },
+                    { value: "sign", label: h.recordSteps.sign },
+                    { value: "submit", label: h.recordSteps.submit },
                 ]}
             />
         {/snippet}
@@ -149,7 +144,7 @@
                 label={h.how[2]?.title ?? ""}
                 bind:value={answer}
                 options={[
-                    { value: "ask", label: ja ? "確認" : "Ask" },
+                    { value: "ask", label: h.answerSteps.ask },
                     { value: "accepted", label: i18n.t.contractPage.responseType.accept },
                     { value: "declined", label: i18n.t.contractPage.responseType.decline },
                 ]}

@@ -37,19 +37,19 @@
         </KeyValue>
         {#if scenario.response}
             <KeyValue label={c.responseTypeLabel}>{c.responseType[scenario.response.type]}</KeyValue>
-            <KeyValue label={c.signedAt}>{formatDateTime(scenario.response.signedAt, i18n.locale)}</KeyValue>
+            <KeyValue label={c.signedAt}>{formatDateTime(scenario.response.signedAt, i18n.tag)}</KeyValue>
             {#if scenario.response.reason}
                 <KeyValue label={c.reason}>{scenario.response.reason}</KeyValue>
             {/if}
         {/if}
         <KeyValue label={c.expiry}>
             <span class="inline-flex flex-wrap items-center gap-2">
-                {formatDateTime(`${sampleDocument.expiry}T23:59:00+09:00`, i18n.locale)}
+                {formatDateTime(`${sampleDocument.expiry}T23:59:00+09:00`, i18n.tag)}
                 {#if byDeviceTime}<Badge tone="warn">{t.status.deviceTime}</Badge>{/if}
             </span>
         </KeyValue>
-        <KeyValue label={c.createdAt}>{formatDateTime(sampleDocument.createdAt, i18n.locale)}</KeyValue>
-        <KeyValue label={i18n.locale === "ja" ? "ブロック" : "Block"}>
+        <KeyValue label={c.createdAt}>{formatDateTime(sampleDocument.createdAt, i18n.tag)}</KeyValue>
+        <KeyValue label={t.contractPage.block}>
             {#if scenario.inclusion === "unknown"}
                 <span class="text-ink-3">{t.status.inclusion.unknown}</span>
             {:else if scenario.inclusion === "FAILED"}

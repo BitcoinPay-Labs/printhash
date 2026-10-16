@@ -221,4 +221,4 @@
     {/if}
 </RequireKey>
 
-<StatePicker states={pickerStates} title="契約ページ" />
+<StatePicker states={pickerStates} labels={i18n.t.dev.contract} title={i18n.t.dev.pages.contract} />

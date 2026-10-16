@@ -18,11 +18,13 @@
     import { i18n } from "#lib/i18n.svelte.js"
     import { contracts, sampleDocument, sampleFields } from "#lib/mock/data.js"
 
-    const groups = [
-        { name: "Brand", tokens: ["beige", "k100", "k55", "k34", "k2"] },
-        { name: "Surface and ink", tokens: ["paper", "surface", "raised", "sunken", "ink", "ink-2", "ink-3"] },
-        { name: "Status", tokens: ["ok", "danger"] },
+    const groups: { key: "brand" | "surface" | "status"; tokens: string[] }[] = [
+        { key: "brand", tokens: ["beige", "k100", "k55", "k34", "k2"] },
+        { key: "surface", tokens: ["paper", "surface", "raised", "sunken", "ink", "ink-2", "ink-3"] },
+        { key: "status", tokens: ["ok", "danger"] },
     ]
+
+    const b = $derived(i18n.t.brand)
 
     let values = $state<Record<string, string>>({})
 
@@ -38,21 +40,21 @@
     const signed = sampleFields.map((f) => ({ ...f, page: 1, filled: true, value: f.kind === "date" ? "2026-10-16" : "120 Market Street" }))
 </script>
 
-<svelte:head><title>Brand — PrintHash</title></svelte:head>
+<svelte:head><title>{b.title} · PrintHash</title></svelte:head>
 
 <div class="container-page space-y-20 py-12 sm:py-16">
     <header>
         <p class={eyebrowClass}>v0.1.0</p>
         <h1 class="mt-4 text-[38px] leading-[1.12] font-medium tracking-[-0.035em] sm:text-[56px]">Print the hash.</h1>
         <ul class="mt-8 space-y-2 text-[13px]">
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">01</span>Color, type and spacing from the Philtz BI</li>
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">02</span>Component shape and density from beautifului</li>
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">03</span>Copy that follows stop-describing-ui</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">01</span>{b.principles.bi}</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">02</span>{b.principles.ui}</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">03</span>{b.principles.copy}</li>
         </ul>
     </header>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Logo</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>{b.sections.logo}</h2>
         <div class="mt-6 grid gap-4 md:grid-cols-3">
             <div class="{cardClass} grid h-40 place-items-center"><Logo size={36} /></div>
             <div class="grid h-40 place-items-center rounded-lg bg-[#000] text-[#fbfbfb]">
@@ -65,11 +67,11 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Color</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>{b.sections.color}</h2>
         <div class="mt-6 space-y-10">
-            {#each groups as group (group.name)}
+            {#each groups as group (group.key)}
                 <div>
-                    <h3 class="text-[13px] font-semibold">{group.name}</h3>
+                    <h3 class="text-[13px] font-semibold">{b.groups[group.key]}</h3>
                     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {#each group.tokens as token (token)}
                             <div class="overflow-hidden rounded-lg bg-raised shadow-1">
@@ -87,7 +89,7 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Type</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>{b.sections.type}</h2>
         <div class="mt-6 space-y-4">
             <div class="{cardClass} p-6">
                 <p class="font-mono text-[11px] text-ink-3">catch · Helvetica Neue 68</p>
@@ -111,7 +113,7 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Components</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>{b.sections.components}</h2>
         <div class="mt-6 space-y-6">
             <div class="{cardClass} space-y-5 p-6">
                 <div class="flex flex-wrap gap-2">

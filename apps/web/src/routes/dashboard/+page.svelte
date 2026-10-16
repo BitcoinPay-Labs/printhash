@@ -18,26 +18,26 @@
     import Button from "#lib/components/ui/Button.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import { pageTitleClass } from "#lib/components/ui/styles.js"
-    import { i18n } from "#lib/i18n.svelte.js"
+    import { i18n, type StateGroup } from "#lib/i18n.svelte.js"
     import { contracts } from "#lib/mock/data.js"
 
-    const states: { value: DashboardState; label: string; group?: string }[] = [
-        { value: "normal", label: "通常（一覧あり）", group: "一覧" },
-        { value: "empty", label: "空", group: "一覧" },
-        { value: "refreshing", label: "更新中", group: "一覧" },
-        { value: "refresh-done", label: "更新完了", group: "一覧" },
-        { value: "warn-unreadable", label: "UNREADABLE", group: "一覧の警告" },
-        { value: "warn-invalid-entries", label: "INVALID_ENTRIES", group: "一覧の警告" },
-        { value: "warn-storage", label: "STORAGE_UNAVAILABLE", group: "一覧の警告" },
-        { value: "warn-quota-trimmed", label: "QUOTA_TRIMMED", group: "一覧の警告" },
-        { value: "warn-quota", label: "QUOTA", group: "一覧の警告" },
-        { value: "warn-session-ended", label: "SESSION_ENDED", group: "一覧の警告" },
-        { value: "bsc-opening", label: "検証中", group: ".bsc ファイル" },
-        { value: "bsc-confirmed", label: "結果（確認済み）", group: ".bsc ファイル" },
-        { value: "bsc-mismatch", label: "結果（不一致エラー）", group: ".bsc ファイル" },
-        { value: "bsc-too-large", label: "大きすぎる", group: ".bsc ファイル" },
-        { value: "relay-down", label: "リレー接続不可", group: "リレー" },
-        { value: "woc-fallback", label: "WhatsOnChain 代替", group: "リレー" },
+    const states: { value: DashboardState; group: StateGroup }[] = [
+        { value: "normal", group: "list" },
+        { value: "empty", group: "list" },
+        { value: "refreshing", group: "list" },
+        { value: "refresh-done", group: "list" },
+        { value: "warn-unreadable", group: "listWarnings" },
+        { value: "warn-invalid-entries", group: "listWarnings" },
+        { value: "warn-storage", group: "listWarnings" },
+        { value: "warn-quota-trimmed", group: "listWarnings" },
+        { value: "warn-quota", group: "listWarnings" },
+        { value: "warn-session-ended", group: "listWarnings" },
+        { value: "bsc-opening", group: "bsc" },
+        { value: "bsc-confirmed", group: "bsc" },
+        { value: "bsc-mismatch", group: "bsc" },
+        { value: "bsc-too-large", group: "bsc" },
+        { value: "relay-down", group: "relay" },
+        { value: "woc-fallback", group: "relay" },
     ]
 
     const d = $derived(i18n.t.dashboard)
@@ -126,4 +126,4 @@
     </div>
 </RequireKey>
 
-<StatePicker {states} />
+<StatePicker {states} labels={i18n.t.dev.dashboard} title={i18n.t.dev.pages.dashboard} />

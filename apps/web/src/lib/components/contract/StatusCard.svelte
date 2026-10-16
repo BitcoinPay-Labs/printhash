@@ -30,7 +30,7 @@
     const finality = $derived(finalityOf(scenario))
     const finalityTone = $derived(finality === "final" ? "ok" : finality === "1conf" ? "info" : "neutral")
     const checkedTime = $derived(
-        new Intl.DateTimeFormat(i18n.locale === "ja" ? "ja-JP" : "en-US", {
+        new Intl.DateTimeFormat(i18n.tag, {
             timeStyle: "medium",
             timeZone: "Asia/Tokyo",
         }).format(new Date(checkedAt)),
@@ -58,7 +58,7 @@
             {/if}
         </span>
         <button type="button" class={textActionClass} onclick={onrefresh} disabled={updating}>
-            <RefreshCw class="size-3.5" />{i18n.locale === "ja" ? "状態を再確認" : "Recheck status"}
+            <RefreshCw class="size-3.5" />{t.contractPage.recheck}
         </button>
     </div>
     {#if refreshFailed}

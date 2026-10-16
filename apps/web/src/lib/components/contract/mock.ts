@@ -2,7 +2,7 @@
  * 契約ページ専用のモック。共有のモックを土台に、契約ページの状態ごとの見え方を組み立てる。
  * 値の形だけを本物に合わせ、検証やチェーンとの通信は行わない。
  */
-import type { Messages } from "#lib/i18n.svelte.js"
+import type { Messages, StateGroup } from "#lib/i18n.svelte.js"
 import { type ContractStatus, contracts, type Role, type SheetField, sampleFields } from "#lib/mock/data.js"
 
 export type RenderModeKey = keyof Messages["renderMode"]
@@ -235,42 +235,42 @@ export const presets = {
 export type PresetKey = keyof typeof presets
 
 /* StatePicker に並べる順とグループ。UI の確認用なので日本語に固定する */
-export const pickerStates: { value: PresetKey; label: string; group: string }[] = [
-    { value: "cp-pending", label: "応答待ち", group: "相手の視点" },
-    { value: "cp-soon", label: "締め切り間近", group: "相手の視点" },
-    { value: "cp-closed", label: "締め切り後", group: "相手の視点" },
-    { value: "cp-submitted", label: "送信済み", group: "相手の視点" },
-    { value: "cp-executed-1conf", label: "締結（未確定・1 承認）", group: "相手の視点" },
-    { value: "cp-executed-final", label: "締結（確定）", group: "相手の視点" },
-    { value: "cp-declined", label: "辞退した", group: "相手の視点" },
-    { value: "cp-expired", label: "期限切れ", group: "相手の視点" },
-    { value: "cp-late", label: "期限後の同意", group: "相手の視点" },
-    { value: "cp-invalid-response", label: "無効な応答", group: "相手の視点" },
-    { value: "is-pending", label: "応答待ち（取り下げ可）", group: "発行者の視点" },
-    { value: "is-expired", label: "期限切れ（取り下げ可）", group: "発行者の視点" },
-    { value: "is-cancelled", label: "取り下げた", group: "発行者の視点" },
-    { value: "is-executed", label: "締結（ブロック記録待ち）", group: "発行者の視点" },
-    { value: "dlg-accept", label: "同意の確認", group: "ダイアログ" },
-    { value: "dlg-decline", label: "辞退の確認", group: "ダイアログ" },
-    { value: "dlg-cancel", label: "取り下げの確認", group: "ダイアログ" },
-    { value: "dlg-sending", label: "送信中", group: "ダイアログ" },
-    { value: "dlg-sent", label: "送信後の通知", group: "ダイアログ" },
-    { value: "dlg-conflict", label: "競合エラー", group: "ダイアログ" },
-    { value: "dlg-failed", label: "送信の確認に失敗", group: "ダイアログ" },
-    { value: "loading", label: "読み込み中", group: "読み込みと失敗" },
-    { value: "propagating", label: "伝播待ち", group: "読み込みと失敗" },
-    { value: "refresh-failed", label: "再確認に失敗", group: "読み込みと失敗" },
-    { value: "f-bad-id", label: "BAD_ID", group: "読み込みと失敗" },
-    { value: "f-not-found", label: "NOT_FOUND", group: "読み込みと失敗" },
-    { value: "f-not-a-contract", label: "NOT_A_CONTRACT", group: "読み込みと失敗" },
-    { value: "f-not-a-party", label: "NOT_A_PARTY", group: "読み込みと失敗" },
-    { value: "f-unavailable", label: "UNAVAILABLE", group: "読み込みと失敗" },
-    { value: "f-invalid", label: "INVALID", group: "読み込みと失敗" },
-    { value: "over-budget", label: "描画が重すぎる", group: "読み込みと失敗" },
-    { value: "load-failed", label: "PDF を読み込めない", group: "読み込みと失敗" },
-    { value: "orig-match", label: "元の PDF と一致", group: "元の PDF と照合" },
-    { value: "orig-mismatch", label: "元の PDF と不一致", group: "元の PDF と照合" },
-    { value: "open", label: "契約アドレス入力フォーム", group: "ハッシュなし" },
+export const pickerStates: { value: PresetKey; group: StateGroup }[] = [
+    { value: "cp-pending", group: "counterparty" },
+    { value: "cp-soon", group: "counterparty" },
+    { value: "cp-closed", group: "counterparty" },
+    { value: "cp-submitted", group: "counterparty" },
+    { value: "cp-executed-1conf", group: "counterparty" },
+    { value: "cp-executed-final", group: "counterparty" },
+    { value: "cp-declined", group: "counterparty" },
+    { value: "cp-expired", group: "counterparty" },
+    { value: "cp-late", group: "counterparty" },
+    { value: "cp-invalid-response", group: "counterparty" },
+    { value: "is-pending", group: "issuer" },
+    { value: "is-expired", group: "issuer" },
+    { value: "is-cancelled", group: "issuer" },
+    { value: "is-executed", group: "issuer" },
+    { value: "dlg-accept", group: "dialogs" },
+    { value: "dlg-decline", group: "dialogs" },
+    { value: "dlg-cancel", group: "dialogs" },
+    { value: "dlg-sending", group: "dialogs" },
+    { value: "dlg-sent", group: "dialogs" },
+    { value: "dlg-conflict", group: "dialogs" },
+    { value: "dlg-failed", group: "dialogs" },
+    { value: "loading", group: "loading" },
+    { value: "propagating", group: "loading" },
+    { value: "refresh-failed", group: "loading" },
+    { value: "f-bad-id", group: "loading" },
+    { value: "f-not-found", group: "loading" },
+    { value: "f-not-a-contract", group: "loading" },
+    { value: "f-not-a-party", group: "loading" },
+    { value: "f-unavailable", group: "loading" },
+    { value: "f-invalid", group: "loading" },
+    { value: "over-budget", group: "loading" },
+    { value: "load-failed", group: "loading" },
+    { value: "orig-match", group: "original" },
+    { value: "orig-mismatch", group: "original" },
+    { value: "open", group: "noHash" },
 ]
 
 /* 失敗の画面に例として出す理由 */
@@ -293,8 +293,9 @@ export function finalityOf(scenario: Scenario): "unconfirmed" | "1conf" | "final
     return "1conf"
 }
 
-export function formatDateTime(iso: string, locale: string) {
-    return new Intl.DateTimeFormat(locale === "ja" ? "ja-JP" : "en-US", {
+/* 言語タグは i18n.tag を渡す */
+export function formatDateTime(iso: string, tag: string) {
+    return new Intl.DateTimeFormat(tag, {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "Asia/Tokyo",

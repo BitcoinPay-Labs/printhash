@@ -31,7 +31,6 @@
 
     const d = $derived(i18n.t.dashboard)
     const s = $derived(i18n.t.status)
-    const ja = $derived(i18n.locale === "ja")
     const id = $props.id()
 
     /* 6 承認以上は確定として更新を省く。完了の文言の件数もここから出す */
@@ -41,7 +40,7 @@
     const failed = $derived(Math.min(1, targets))
 
     const dateFormat = $derived(
-        new Intl.DateTimeFormat(ja ? "ja-JP" : "en-US", {
+        new Intl.DateTimeFormat(i18n.tag, {
             dateStyle: "medium",
             timeStyle: "short",
             timeZone: "Asia/Tokyo",
@@ -173,7 +172,7 @@
                                     <dd class="mt-0.5 text-[12.5px] text-ink-2">{s.role[item.role]}</dd>
                                 </div>
                                 <div>
-                                    <dt class="text-[11px] text-ink-3">{ja ? "承認" : "Confs"}</dt>
+                                    <dt class="text-[11px] text-ink-3">{d.confirmations}</dt>
                                     <dd class="mt-0.5">{@render confirmationsCell(item)}</dd>
                                 </div>
                                 <div class="min-w-0">

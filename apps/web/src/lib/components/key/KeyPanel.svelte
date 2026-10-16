@@ -55,7 +55,7 @@
                 <h3 class="text-[13px] font-semibold">{p.backupTitle}</h3>
                 <p class="flex items-start gap-2 text-[12.5px] leading-relaxed text-ink"><ShieldAlert class="mt-[3px] size-3.5 shrink-0 text-danger" />{p.wifWarning}</p>
                 {#if reveal}
-                    <SecretBlock label="testnet WIF"><HashStrip value={key.wif} class="text-[12px]" /></SecretBlock>
+                    <SecretBlock label={i18n.t.keyGate.wifLabel}><HashStrip value={key.wif} class="text-[12px]" /></SecretBlock>
                 {/if}
                 <div class="flex flex-wrap gap-2">
                     <Button variant="secondary" size="sm" onclick={() => (reveal = !reveal)}>

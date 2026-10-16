@@ -28,7 +28,6 @@
     /* 状態は表示の初期値にだけ使う。切り替えるとページ側で作り直す */
     const initial = untrack(() => view)
     const u = $derived(i18n.t.newContract.upload)
-    const ja = $derived(i18n.locale === "ja")
     const MAX_MB = 20
     const MAX_TITLE = 200
 
@@ -121,19 +120,19 @@
 
     const warningItems = $derived([
         {
-            title: ja ? "描画できない文字があります" : "Some characters cannot be drawn",
+            title: u.warningTitles.undrawable,
             lines: [u.undrawable(3, sampleDocument.chars), u.pages("2"), u.codePoints("U+2460, U+2461", 3)],
         },
         {
-            title: ja ? "注釈は記録されません" : "Annotations are not recorded",
+            title: u.warningTitles.annotations,
             lines: [u.annotations(2)],
         },
         {
-            title: ja ? "罫線と図形を一部省きました" : "Some lines and shapes were omitted",
+            title: u.warningTitles.graphicsLimit,
             lines: [u.graphicsLimit(12000), u.dropped(184)],
         },
         {
-            title: ja ? "文字の大きさを調整しました" : "Text sizes were adjusted",
+            title: u.warningTitles.sizesSnapped,
             lines: [u.sizesSnapped(3)],
         },
     ])

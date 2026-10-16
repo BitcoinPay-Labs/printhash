@@ -32,7 +32,7 @@
         return () => clearInterval(timer)
     })
 
-    const seconds = (value: number) => (i18n.locale === "ja" ? `${value.toFixed(1)} 秒` : `${value.toFixed(1)} s`)
+    const seconds = (value: number) => t.common.seconds(value)
 </script>
 
 <section class="container-page py-14 sm:py-20" aria-busy="true">

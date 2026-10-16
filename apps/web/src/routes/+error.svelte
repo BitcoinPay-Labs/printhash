@@ -4,7 +4,6 @@
     import Button from "#lib/components/ui/Button.svelte"
     import { i18n } from "#lib/i18n.svelte.js"
 
-    const ja = $derived(i18n.locale === "ja")
     const notFound = $derived(page.status === 404)
 </script>
 
@@ -14,7 +13,7 @@
     <div class="container-page phi-grid flex min-h-[64vh] flex-col justify-end pb-16">
         <p class="font-mono text-[11px] text-ink-3">{page.status}</p>
         <h1 class="mt-4 text-[38px] leading-[1.12] font-medium tracking-[-0.035em] sm:text-[56px]">
-            {notFound ? (ja ? "見つかりません" : "Not found") : (ja ? "表示できません" : "Something went wrong")}
+            {notFound ? i18n.t.errorPage.notFound : i18n.t.errorPage.failed}
         </h1>
         {#if !notFound && page.error?.message}<p class="mt-4 text-[13px] text-ink-3">{page.error.message}</p>{/if}
         <div class="mt-10 flex flex-wrap gap-2">

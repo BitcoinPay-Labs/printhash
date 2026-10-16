@@ -36,15 +36,7 @@
     let blocker = $state<string | null>(null)
 
     /* 次へのボタンは、行き先のステップでする作業を動詞で示す */
-    const nextLabels: Record<StepKey, { ja: string; en: string } | null> = {
-        upload: { ja: "相手を指定する", en: "Choose counterparty" },
-        party: { ja: "欄を配置する", en: "Place fields" },
-        fields: { ja: "自分の欄を記入する", en: "Fill in my fields" },
-        sign: { ja: "内容を確認する", en: "Review contract" },
-        review: null,
-        done: null,
-    }
-    const nextLabel = $derived(nextLabels[key]?.[i18n.locale] ?? n.next)
+    const nextLabel = $derived(key in n.nextLabels ? n.nextLabels[key as keyof typeof n.nextLabels] : n.next)
 
     function go(target: number, targetState?: string) {
         const url = new URL(page.url.href)
@@ -122,5 +114,5 @@
         </div>
     {/if}
 
-    <StatePicker {states} title={n.steps[key]} />
+    <StatePicker {states} labels={i18n.t.dev.new[key]} title={n.steps[key]} />
 </RequireKey>

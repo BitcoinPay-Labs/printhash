@@ -80,7 +80,7 @@
         if (!expiry) return ""
         const date = new Date(`${expiry}T00:00:00`)
         if (Number.isNaN(date.getTime())) return expiry
-        return date.toLocaleDateString(i18n.locale === "ja" ? "ja-JP" : "en-US", {
+        return date.toLocaleDateString(i18n.tag, {
             year: "numeric",
             month: "long",
             day: "numeric",
