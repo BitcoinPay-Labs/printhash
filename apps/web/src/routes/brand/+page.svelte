@@ -19,7 +19,7 @@
     import { contracts, sampleDocument, sampleFields } from "#lib/mock/data.js"
 
     const groups: { key: "brand" | "surface" | "status"; tokens: string[] }[] = [
-        { key: "brand", tokens: ["beige", "k100", "k55", "k34", "k2"] },
+        { key: "brand", tokens: ["ground", "k100", "k55", "k34", "k2"] },
         { key: "surface", tokens: ["paper", "surface", "raised", "sunken", "ink", "ink-2", "ink-3"] },
         { key: "status", tokens: ["ok", "danger"] },
     ]

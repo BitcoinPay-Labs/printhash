@@ -3,7 +3,7 @@
  * ブランドを変えるときは、このファイルだけを書き換える。
  *
  * 色は Philtz の BI に従う。
- *   地はニュートラルベージュ #e1dedb。文字は K100、飾りの線は K34、操作できる部品の線は K55、暗い面の上の文字は K2
+ *   地はグレー #bdc3c6。文字は K100、飾りの線は K34、操作できる部品の線は K55、暗い面の上の文字は K2
  *   状態の色はエラー #c62828 と成功 #2e7d32 の 2 色だけにし、枠線と印にだけ使う。面は塗らない
  * ダークモードは持たない。
  * 部品の形と密度は beautifului.dev に寄せる。小さめの文字、角丸 10px のカード、8px の操作部品、ピル型のボタン
@@ -16,12 +16,12 @@
     --k55: #777777;
     --k34: #a9a9a9;
     --k2: #fbfbfb;
-    --beige: #e1dedb;
+    --ground: #bdc3c6;
 
-    --paper: var(--beige);
-    --surface: #ecebe8;
+    --paper: var(--ground);
+    --surface: #d1d5d7;
     --raised: var(--k2);
-    --sunken: #d7d4d0;
+    --sunken: #b2b7ba;
     --hover: rgb(0 0 0 / 0.05);
     --ink: var(--k100);
     --ink-2: #3a3938;
@@ -45,7 +45,7 @@
     --danger-soft: transparent;
 
     --focus: var(--k100);
-    --scrim: rgb(225 222 219 / 0.72);
+    --scrim: rgb(189 195 198 / 0.72);
     --elev-1: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
     --elev-2: 0 0 0 1px rgb(0 0 0 / 0.08), 0 16px 40px -12px rgb(0 0 0 / 0.22);
     --elev-paper: 0 0 0 1px rgb(0 0 0 / 0.08), 0 12px 32px -16px rgb(0 0 0 / 0.3);
