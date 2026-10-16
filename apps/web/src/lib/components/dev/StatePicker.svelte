@@ -48,7 +48,7 @@
                                 onclick={() => select(state.value)}
                                 class="block w-full rounded-sm px-2 py-1.5 text-left text-[12.5px] transition-colors {current ===
                                 state.value
-                                    ? 'bg-shu text-white'
+                                    ? 'bg-accent text-white'
                                     : 'text-paper/85 hover:bg-paper/10'}">{state.label}</button
                             >
                         {/each}

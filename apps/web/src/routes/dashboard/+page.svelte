@@ -87,7 +87,7 @@
 </svelte:head>
 
 <RequireKey>
-    <div class="mx-auto max-w-5xl px-4 pt-10 pb-24 sm:px-8 sm:pt-14">
+    <div class="container-page pt-10 pb-24 sm:pt-14">
         <header class="dash-rule flex flex-col gap-4 border-b pb-8 sm:flex-row sm:items-end sm:justify-between">
             <h1 class={pageTitleClass}>{d.title}</h1>
             <div class="shrink-0">
@@ -122,7 +122,7 @@
 
         <div class="mt-8 space-y-4">
             <ContractLedger {items} bind:refresh canCreate={canWrite} onforget={forget} />
-            <aside class="grid items-start gap-4 md:grid-cols-2">
+            <aside class="space-y-4">
                 <OpenByAddress />
                 <BscCard bind:view={bsc} />
             </aside>

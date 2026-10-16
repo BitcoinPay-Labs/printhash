@@ -17,12 +17,12 @@
     --color-ink-3: var(--ink-3);
     --color-rule: var(--rule);
     --color-rule-strong: var(--rule-strong);
-    --color-shu: var(--shu);
-    --color-shu-strong: var(--shu-strong);
-    --color-shu-ink: var(--shu-ink);
-    --color-shu-soft: var(--shu-soft);
-    --color-ai: var(--ai);
-    --color-ai-soft: var(--ai-soft);
+    --color-accent: var(--accent);
+    --color-accent-strong: var(--accent-strong);
+    --color-accent-ink: var(--accent-ink);
+    --color-accent-soft: var(--accent-soft);
+    --color-note: var(--note);
+    --color-note-soft: var(--note-soft);
     --color-ok: var(--ok);
     --color-ok-soft: var(--ok-soft);
     --color-warn: var(--warn);
@@ -83,26 +83,45 @@ body {
 }
 
 /*
- * BI の可変グリッド。黄金比で不均等に区切った縦線を K34 で引く。トップの地にだけ使う。
- * 線の位置は 1 : φ の比で、左右対称にしない
+ * BI の可変グリッド。本文の列の中に、黄金比で不均等に区切った縦線を K34 で引く。
+ * 外側の 2 本を列の左右の端に重ね、内側の線は 1 : φ の比で置く。左右対称にしない
  */
 .phi-grid {
     background-image:
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px),
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px),
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px),
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px),
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px),
-        linear-gradient(to right, var(--rule-strong) 1px, transparent 1px);
+        linear-gradient(var(--rule-strong), var(--rule-strong)),
+        linear-gradient(var(--rule-strong), var(--rule-strong)),
+        linear-gradient(var(--rule-strong), var(--rule-strong)),
+        linear-gradient(var(--rule-strong), var(--rule-strong)),
+        linear-gradient(var(--rule-strong), var(--rule-strong)), linear-gradient(var(--rule-strong), var(--rule-strong));
     background-repeat: no-repeat;
     background-size: 1px 100%;
+    background-origin: content-box;
+    background-clip: content-box;
     background-position:
-        2% 0,
-        11.1% 0,
-        25.7% 0,
-        49.3% 0,
-        73% 0,
-        87.6% 0;
+        0% 0,
+        23.6% 0,
+        38.2% 0,
+        61.8% 0,
+        85.4% 0,
+        100% 0;
+}
+
+/*
+ * ページの入れ物。本文、ヘッダー、フッターはこのどちらかだけで組み、左右の端をそろえる。
+ * 余白は BI の 16px の段にする
+ */
+@utility container-page {
+    width: 100%;
+    max-width: calc(var(--content-width) + 32px);
+    margin-inline: auto;
+    padding-inline: 16px;
+}
+
+@utility container-header {
+    width: 100%;
+    max-width: calc(var(--header-width) + 32px);
+    margin-inline: auto;
+    padding-inline: 16px;
 }
 
 /* beautifului の節の区切り。破線で上下を分ける */

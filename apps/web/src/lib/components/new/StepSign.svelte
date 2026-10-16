@@ -29,7 +29,7 @@
     const initialFill = (field: SheetField): Fill => {
         const signed = initial === "partial" || initial === "done" || initial === "tooMany"
         const all = initial === "done" || initial === "tooMany"
-        if (field.kind === "signature" || field.kind === "stamp") return { strokes: signed ? sampleStrokes() : [], text: "", touched: false }
+        if (field.kind === "signature") return { strokes: signed ? sampleStrokes() : [], text: "", touched: false }
         if (field.kind === "date") return { strokes: [], text: all ? localIsoDate(0) : "", touched: initial === "partial" }
         return { strokes: [], text: all ? sampleDocument.issuerName : "", touched: false }
     }
@@ -40,7 +40,7 @@
     const isFilled = (field: SheetField) => {
         const value = fills[field.id]
         if (!value) return false
-        return field.kind === "signature" || field.kind === "stamp" ? value.strokes.length > 0 : value.text.trim().length > 0
+        return field.kind === "signature" ? value.strokes.length > 0 : value.text.trim().length > 0
     }
 
     function textProblem(field: SheetField): string | null {
@@ -94,7 +94,7 @@
     {/if}
 {/snippet}
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+<div class="grid gap-8">
     <section class="min-w-0 space-y-3" aria-label={s.previewTitle}>
         <div class="rounded-lg bg-sunken p-3 sm:p-8">
             <div class="mx-auto max-w-[560px]">
@@ -139,7 +139,7 @@
                             >{field.required ? i18n.t.fields.required : i18n.t.fields.optional}</span
                         >
                     </div>
-                    {#if field.kind === "signature" || field.kind === "stamp"}
+                    {#if field.kind === "signature"}
                         <SignaturePad
                             bind:strokes={value.strokes}
                             kind={field.kind}

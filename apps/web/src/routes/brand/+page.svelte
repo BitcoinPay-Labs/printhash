@@ -10,18 +10,19 @@
     import LogoMark from "#lib/components/brand/LogoMark.svelte"
     import PaperSheet from "#lib/components/doc/PaperSheet.svelte"
     import StatusBadge from "#lib/components/doc/StatusBadge.svelte"
-        import Button from "#lib/components/ui/Button.svelte"
+    import Button from "#lib/components/ui/Button.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import PixelLoader from "#lib/components/ui/PixelLoader.svelte"
     import { cardClass, eyebrowClass, inputClass } from "#lib/components/ui/styles.js"
-    import { contracts, sampleFields } from "#lib/mock/data.js"
+    import { i18n } from "#lib/i18n.svelte.js"
+    import { contracts, sampleDocument, sampleFields } from "#lib/mock/data.js"
     import { theme } from "#lib/theme.svelte.js"
 
     const groups = [
-        { name: "ブランド", tokens: ["beige", "k100", "k55", "k34", "k2"] },
-        { name: "面と文字", tokens: ["paper", "surface", "raised", "sunken", "ink", "ink-2", "ink-3"] },
-        { name: "状態", tokens: ["ok", "danger"] },
+        { name: "Brand", tokens: ["beige", "k100", "k55", "k34", "k2"] },
+        { name: "Surface and ink", tokens: ["paper", "surface", "raised", "sunken", "ink", "ink-2", "ink-3"] },
+        { name: "Status", tokens: ["ok", "danger"] },
     ]
 
     let values = $state<Record<string, string>>({})
@@ -40,24 +41,24 @@
         requestAnimationFrame(readTokens)
     })
 
-    const signed = sampleFields.map((f) => ({ ...f, page: 1, filled: true, value: f.kind === "date" ? "2026-10-16" : "東京都渋谷区" }))
+    const signed = sampleFields.map((f) => ({ ...f, page: 1, filled: true, value: f.kind === "date" ? "2026-10-16" : "120 Market Street" }))
 </script>
 
 <svelte:head><title>Brand — PrintHash</title></svelte:head>
 
-<div class="mx-auto max-w-5xl space-y-20 px-4 py-12 sm:px-8 sm:py-16">
+<div class="container-page space-y-20 py-12 sm:py-16">
     <header>
         <p class={eyebrowClass}>v0.1.0</p>
         <h1 class="mt-4 text-[38px] leading-[1.12] font-medium tracking-[-0.035em] sm:text-[56px]">Print the hash.</h1>
         <ul class="mt-8 space-y-2 text-[13px]">
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">01</span>Philtz BI の色と書体と余白</li>
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">02</span>beautifului の部品の形と密度</li>
-            <li class="flex gap-2.5"><span class="font-mono text-ink-3">03</span>stop-describing-ui の文言</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">01</span>Color, type and spacing from the Philtz BI</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">02</span>Component shape and density from beautifului</li>
+            <li class="flex gap-2.5"><span class="font-mono text-ink-3">03</span>Copy that follows stop-describing-ui</li>
         </ul>
     </header>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>ロゴ</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Logo</h2>
         <div class="mt-6 grid gap-4 md:grid-cols-3">
             <div class="{cardClass} grid h-40 place-items-center"><Logo size={36} /></div>
             <div class="grid h-40 place-items-center rounded-lg bg-[#000] text-[#fbfbfb]">
@@ -70,12 +71,12 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>色</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Color</h2>
         <div class="mt-6 space-y-10">
             {#each groups as group (group.name)}
                 <div>
                     <h3 class="text-[13px] font-semibold">{group.name}</h3>
-                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         {#each group.tokens as token (token)}
                             <div class="overflow-hidden rounded-lg bg-raised shadow-1">
                                 <div class="h-16 border-b border-rule" style:background="var(--{token})"></div>
@@ -92,20 +93,20 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>文字</h2>
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Type</h2>
         <div class="mt-6 space-y-4">
             <div class="{cardClass} p-6">
                 <p class="font-mono text-[11px] text-ink-3">catch · Helvetica Neue 68</p>
-                <p class="mt-3 text-[44px] leading-[1.1] font-medium tracking-[-0.035em] sm:text-[68px]">Print the hash.</p>
+                <p class="mt-3 text-[44px] leading-[1.1] font-medium tracking-[-0.035em] sm:text-[52px]">Print the hash.</p>
             </div>
-            <div class="grid gap-4 lg:grid-cols-3">
+            <div class="grid gap-4 sm:grid-cols-3">
                 <div class="{cardClass} p-6">
                     <p class="font-mono text-[11px] text-ink-3">heading · 21</p>
-                    <p class="mt-3 text-[21px] font-semibold tracking-[-0.02em]">あなたの契約</p>
+                    <p class="mt-3 text-[21px] font-semibold tracking-[-0.02em]">{i18n.t.dashboard.title}</p>
                 </div>
                 <div class="{cardClass} p-6">
                     <p class="font-mono text-[11px] text-ink-3">body · 14</p>
-                    <p class="mt-3 text-[14px]">相手の公開鍵を入力する</p>
+                    <p class="mt-3 text-[14px]">{i18n.t.newContract.party.pubLabel}</p>
                 </div>
                 <div class="{cardClass} p-6">
                     <p class="font-mono text-[11px] text-ink-3">flavor · JetBrains Mono 11</p>
@@ -116,16 +117,16 @@
     </section>
 
     <section>
-        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>部品</h2>
-        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <h2 class="text-[13px] font-semibold"><span class="mr-3 font-mono text-[11px] font-normal text-ink-3">##</span>Components</h2>
+        <div class="mt-6 space-y-6">
             <div class="{cardClass} space-y-5 p-6">
                 <div class="flex flex-wrap gap-2">
-                    <Button>次へ</Button>
-                    <Button variant="seal">署名して送信<ArrowRight class="size-4" /></Button>
-                    <Button variant="secondary" size="sm">PDF を選ぶ</Button>
-                    <Button variant="secondary">戻る</Button>
-                    <Button variant="ghost">キャンセル</Button>
-                    <Button variant="danger">辞退</Button>
+                    <Button>{i18n.t.newContract.next}</Button>
+                    <Button variant="commit">{i18n.t.newContract.review.send}<ArrowRight class="size-4" /></Button>
+                    <Button variant="secondary" size="sm">{i18n.t.newContract.upload.choose}</Button>
+                    <Button variant="secondary">{i18n.t.common.back}</Button>
+                    <Button variant="ghost">{i18n.t.common.cancel}</Button>
+                    <Button variant="danger">{i18n.t.contractPage.actions.decline}</Button>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     {#each ["PENDING", "SUBMITTED", "EXECUTED", "DECLINED", "INVALID"] as const as status (status)}
@@ -134,12 +135,12 @@
                     <span class="font-mono text-[11px] text-ink-3">#issuer</span>
                     <span class="font-mono text-[11px] text-ink-3">#counterparty</span>
                 </div>
-                <input class={inputClass} placeholder="02… または 03…（66 桁）" />
-                <Notice tone="danger" icon={Info} title="入力内容に誤りがあります" />
-                <PixelLoader label="復号しています" />
+                <input class={inputClass} placeholder={i18n.t.newContract.party.pubPlaceholder} />
+                <Notice tone="danger" icon={Info} title={i18n.t.keyErrors.BAD_FORMAT} />
+                <PixelLoader label={i18n.t.pdf.stages.decrypt} />
             </div>
             <div class="mx-auto w-full max-w-[320px]">
-                <PaperSheet page={1} title="業務委託契約書" fields={signed} />
+                <PaperSheet page={1} title={sampleDocument.title} fields={signed} />
             </div>
         </div>
     </section>

@@ -1,6 +1,6 @@
 <script lang="ts">
     /*
-     * 署名と印影を描くパッド。線は 0〜1 に正規化した座標の列で持ち、本物ではこれをベクタとして記録する。
+     * 署名を描くパッド。線は 0〜1 に正規化した座標の列で持ち、本物ではこれをベクタとして記録する。
      * 紙の上に書く感覚に合わせて、パッドの地は紙の色に固定する。
      */
     import Eraser from "@lucide/svelte/icons/eraser"
@@ -14,7 +14,7 @@
         strokes = $bindable<Stroke[]>([]),
         kind = "signature",
         error,
-    }: { strokes?: Stroke[]; kind?: "signature" | "stamp"; error?: string | null } = $props()
+    }: { strokes?: Stroke[]; kind?: "signature"; error?: string | null } = $props()
 
     const sp = $derived(i18n.t.signaturePad)
     const hintId = $props.id()
@@ -41,7 +41,7 @@
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
         ctx.clearRect(0, 0, w, h)
         ctx.strokeStyle = inkColor()
-        ctx.lineWidth = kind === "stamp" ? 3 : 2.4
+        ctx.lineWidth = 2.4
         ctx.lineCap = "round"
         ctx.lineJoin = "round"
         for (const stroke of [...strokes, ...(drawing ? [drawing] : [])]) {
@@ -135,20 +135,13 @@
 <div class="space-y-2">
     <!-- paper-sheet の変数を借りて、ダークモードでも紙の白と墨で描く -->
     <div
-        class="paper-sheet relative overflow-hidden rounded-md border bg-sheet {error ? 'border-danger' : 'border-rule-strong'} {kind ===
-        'stamp'
-            ? 'mx-auto aspect-square max-w-[200px]'
-            : 'aspect-[3/1]'}"
+        class="paper-sheet relative overflow-hidden rounded-md border bg-sheet {error ? 'border-danger' : 'border-rule-strong'} aspect-[3/1]"
     >
         <!-- 書く場所の目安になる下線。紙の罫と同じ色にする -->
-        {#if kind === "signature"}
-            <span class="pointer-events-none absolute right-[6%] bottom-[24%] left-[6%] h-px bg-sheet-rule"></span>
-        {:else}
-            <span class="pointer-events-none absolute inset-[10%] rounded-full border border-dashed border-sheet-rule"></span>
-        {/if}
+        <span class="pointer-events-none absolute right-[6%] bottom-[24%] left-[6%] h-px bg-sheet-rule"></span>
         {#if strokes.length === 0 && !penDown}
             <span class="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-[12.5px] text-sheet-ink/40">
-                {kind === "stamp" ? sp.stampHint : sp.hint}
+                {sp.hint}
             </span>
         {/if}
         <!-- canvas には操作の役割を付けられないので、外側の要素をキーボードで操作できる描画パッドにする -->
@@ -173,7 +166,7 @@
         {#if focused}
             <span
                 class="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 {penDown
-                    ? 'border-shu bg-shu'
+                    ? 'border-accent bg-accent'
                     : 'border-sheet-ink'}"
                 style:left="{cursor[0] * 100}%"
                 style:top="{cursor[1] * 100}%"

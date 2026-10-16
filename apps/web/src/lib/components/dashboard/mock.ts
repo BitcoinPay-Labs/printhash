@@ -45,6 +45,6 @@ export type BscView =
 /* 1 MB を超えるファイルは .bsc として扱わない。本物の上限に合わせた見せ方だけを用意する */
 export const BSC_MAX_BYTES = 1_000_000
 
-export const bscFileName = "業務委託契約書_2026.bsc"
+export const bscFileName = "service-agreement-2026.bsc"
 
 export type RefreshView = { kind: "idle" } | { kind: "running"; done: number } | { kind: "done" }

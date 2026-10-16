@@ -23,7 +23,7 @@
         </div>
         <div class="mt-2 grid grid-cols-6 gap-1" aria-hidden="true">
             {#each stepKeys as key, index (key)}
-                <span class="h-1 rounded-full {index + 1 < current ? 'bg-ink' : index + 1 === current ? 'bg-shu' : 'bg-rule'}"
+                <span class="h-1 rounded-full {index + 1 < current ? 'bg-ink' : index + 1 === current ? 'bg-accent' : 'bg-rule'}"
                 ></span>
             {/each}
         </div>
@@ -44,7 +44,7 @@
                 >
                     <span
                         class="grid size-7 shrink-0 place-items-center rounded-full border font-mono text-[12px] font-semibold transition-colors {isCurrent
-                            ? 'border-shu bg-shu text-shu-ink'
+                            ? 'border-accent bg-accent text-accent-ink'
                             : isDone
                               ? 'border-ink bg-ink text-paper'
                               : 'border-rule-strong bg-surface text-ink-3 group-hover:border-ink-3'}"

@@ -7,7 +7,7 @@
  *   状態の色はエラー #c62828 と成功 #2e7d32 の 2 色だけにし、枠線と印にだけ使う。面は塗らない
  * 部品の形と密度は beautifului.dev に寄せる。小さめの文字、角丸 10px のカード、8px の操作部品、ピル型のボタン
  *
- * クラス名は役割で付けている。旧ブランドの名残で shu と ai があるが、今はどちらも墨の濃淡に割り当てている
+ * accent は強調、note は補足の情報に使う。どちらも K100 の濃淡に割り当て、有彩色は使わない
  */
 
 :root {
@@ -29,12 +29,12 @@
     --rule-strong: var(--k34);
     --control: var(--k55);
 
-    --shu: var(--k100);
-    --shu-strong: #2a2a2a;
-    --shu-ink: var(--k2);
-    --shu-soft: rgb(0 0 0 / 0.06);
-    --ai: var(--k100);
-    --ai-soft: rgb(0 0 0 / 0.06);
+    --accent: var(--k100);
+    --accent-strong: #2a2a2a;
+    --accent-ink: var(--k2);
+    --accent-soft: rgb(0 0 0 / 0.06);
+    --note: var(--k100);
+    --note-soft: rgb(0 0 0 / 0.06);
 
     --ok: #2e7d32;
     --ok-soft: transparent;
@@ -48,6 +48,10 @@
     --elev-1: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
     --elev-2: 0 0 0 1px rgb(0 0 0 / 0.08), 0 16px 40px -12px rgb(0 0 0 / 0.22);
     --elev-paper: 0 0 0 1px rgb(0 0 0 / 0.08), 0 12px 32px -16px rgb(0 0 0 / 0.3);
+
+    /* 幅は 2 つだけ。本文は 672px の 1 列、ヘッダーだけ少し広い 960px。sepiace.io の組み方にならう */
+    --content-width: 672px;
+    --header-width: 960px;
 
     --r-sm: 6px;
     --r-md: 8px;
@@ -69,12 +73,12 @@
         --rule: rgb(255 255 255 / 0.08);
         --rule-strong: #3a3c41;
         --control: #4a4c52;
-        --shu: var(--k2);
-        --shu-strong: #dcdcdc;
-        --shu-ink: #111214;
-        --shu-soft: rgb(255 255 255 / 0.06);
-        --ai: var(--k2);
-        --ai-soft: rgb(255 255 255 / 0.06);
+        --accent: var(--k2);
+        --accent-strong: #dcdcdc;
+        --accent-ink: #111214;
+        --accent-soft: rgb(255 255 255 / 0.06);
+        --note: var(--k2);
+        --note-soft: rgb(255 255 255 / 0.06);
         --ok: #66bb6a;
         --warn: #8d8f94;
         --danger: #ef5350;
@@ -99,12 +103,12 @@
     --rule: rgb(255 255 255 / 0.08);
     --rule-strong: #3a3c41;
     --control: #4a4c52;
-    --shu: var(--k2);
-    --shu-strong: #dcdcdc;
-    --shu-ink: #111214;
-    --shu-soft: rgb(255 255 255 / 0.06);
-    --ai: var(--k2);
-    --ai-soft: rgb(255 255 255 / 0.06);
+    --accent: var(--k2);
+    --accent-strong: #dcdcdc;
+    --accent-ink: #111214;
+    --accent-soft: rgb(255 255 255 / 0.06);
+    --note: var(--k2);
+    --note-soft: rgb(255 255 255 / 0.06);
     --ok: #66bb6a;
     --warn: #8d8f94;
     --danger: #ef5350;

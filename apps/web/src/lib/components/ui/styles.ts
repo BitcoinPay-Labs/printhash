@@ -1,6 +1,6 @@
 /* 部品で共有するクラス。色と形はトークンから取り、ここでは組み合わせだけを決める */
 
-export type ButtonVariant = "primary" | "seal" | "secondary" | "ghost" | "danger"
+export type ButtonVariant = "primary" | "commit" | "secondary" | "ghost" | "danger"
 export type ButtonSize = "sm" | "md" | "lg"
 
 /* BI に従い、ボタンはピル型にする。正方形のボタンは円になる */
@@ -11,7 +11,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
     /* 通常の主操作。K100 の塗りに K2 の文字 */
     primary: "bg-ink text-paper hover:bg-ink-2",
     /* 署名と送信のように取り消せない操作。主操作と同じ塗りにし、押す前の確認で区別する */
-    seal: "bg-ink text-paper shadow-[0_0_0_3px_var(--rule)] hover:bg-ink-2",
+    commit: "bg-ink text-paper shadow-[0_0_0_3px_var(--rule)] hover:bg-ink-2",
     secondary: "bg-raised text-ink shadow-1 hover:bg-surface",
     ghost: "text-ink-2 hover:bg-hover hover:text-ink",
     /* BI に従い、エラーの色は線と文字だけに使い、面は塗らない */
@@ -28,7 +28,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
     return `${buttonBase} ${buttonVariants[variant]} ${buttonSizes[size]} ${extra}`
 }
 
-export type Tone = "neutral" | "ok" | "warn" | "danger" | "info" | "seal"
+export type Tone = "neutral" | "ok" | "warn" | "danger" | "info" | "strong"
 
 /* 状態は面を塗らず、印の色だけで示す。文字は常に K100。印は Badge と Notice が描く */
 export const toneMark: Record<Tone, string> = {
@@ -37,7 +37,7 @@ export const toneMark: Record<Tone, string> = {
     warn: "text-warn",
     danger: "text-danger",
     info: "text-ink",
-    seal: "text-ink",
+    strong: "text-ink",
 }
 
 export const toneClass: Record<Tone, string> = {
@@ -46,7 +46,7 @@ export const toneClass: Record<Tone, string> = {
     warn: "border-rule-strong text-ink",
     danger: "border-danger text-ink",
     info: "border-rule-strong text-ink",
-    seal: "border-ink text-ink",
+    strong: "border-ink text-ink",
 }
 
 export const inputClass =

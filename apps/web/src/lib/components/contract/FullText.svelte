@@ -14,7 +14,7 @@
 
     function valueOf(field: SheetField) {
         if (!field.filled) return t.fullText.notFilled
-        if (field.kind === "signature" || field.kind === "stamp") return t.fullText.strokesPresent
+        if (field.kind === "signature") return t.fullText.strokesPresent
         return field.value ?? t.fullText.notFilled
     }
 </script>

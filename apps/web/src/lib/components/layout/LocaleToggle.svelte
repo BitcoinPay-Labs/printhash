@@ -12,8 +12,8 @@
         label={i18n.t.nav.language}
         bind:value={() => value, (next) => i18n.set(next)}
         options={[
-            { value: "ja", label: "JA" },
             { value: "en", label: "EN" },
+            { value: "ja", label: "JA" },
         ]}
     />
 </div>

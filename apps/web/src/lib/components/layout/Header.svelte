@@ -18,7 +18,7 @@
 </script>
 
 <header class="sticky top-0 z-30 bg-paper/80 backdrop-blur-md">
-    <div class="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:gap-4 sm:px-8">
+    <div class="container-header flex h-16 items-center gap-3 sm:gap-4">
         <a href="/" aria-label={i18n.t.nav.home} class="flex items-center"><Logo size={21} /></a>
         <TestnetBadge />
 
@@ -64,7 +64,7 @@
     </div>
 
     {#if menuOpen}
-        <div class="border-t border-dashed border-rule-strong bg-paper px-4 pt-2 pb-4 md:hidden">
+        <div class="border-t border-dashed border-rule-strong bg-paper pt-2 pb-4 md:hidden"><div class="container-header">
             <nav aria-label={i18n.t.nav.menu} class="flex flex-col">
                 {#each nav as item (item.href)}
                     <a href={item.href} onclick={() => (menuOpen = false)} class="border-b border-dashed border-rule-strong py-3 text-[15px] font-medium"
@@ -90,6 +90,7 @@
                 {/if}
                 <LocaleToggle />
             </div>
+        </div>
         </div>
     {/if}
 </header>

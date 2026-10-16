@@ -58,7 +58,6 @@
         signature: { w: 0.32, h: 0.07 },
         text: { w: 0.3, h: 0.035 },
         date: { w: 0.2, h: 0.035 },
-        stamp: { w: 0.1, h: 0.07 },
     }
 
     const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -213,7 +212,7 @@
     </div>
 {/snippet}
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+<div class="grid gap-8">
     <section class="min-w-0 space-y-3">
         <div class="rounded-lg bg-sunken p-3 sm:p-8">
             <div class="mx-auto max-w-[560px]">
@@ -240,7 +239,7 @@
                     bind:value={kind}
                     label={f.typeLabel}
                     size="sm"
-                    options={(["signature", "text", "date", "stamp"] as const).map((value) => ({
+                    options={(["signature", "text", "date"] as const).map((value) => ({
                         value,
                         label: i18n.t.fieldType[value],
                     }))}
@@ -284,7 +283,7 @@
                         </button>
                     </div>
                     <p class="text-[13px] text-ink-2">
-                        <span class={field.assignee === "issuer" ? "text-shu" : "text-ai"}>{assigneeName(field.assignee)}</span>
+                        <span class={field.assignee === "issuer" ? "text-accent" : "text-note"}>{assigneeName(field.assignee)}</span>
                         <span class="text-ink-3">·</span>
                         {i18n.t.fieldType[field.kind]}
                         <span class="text-ink-3">·</span>
@@ -359,7 +358,7 @@
                                     : ''}"
                             >
                                 <span
-                                    class="size-2.5 shrink-0 rounded-full {field.assignee === 'issuer' ? 'bg-shu' : 'bg-ai'}"
+                                    class="size-2.5 shrink-0 rounded-full {field.assignee === 'issuer' ? 'bg-accent' : 'bg-note'}"
                                     aria-hidden="true"
                                 ></span>
                                 <span class="min-w-0 flex-1 truncate text-[13px]">{field.label}</span>

@@ -98,7 +98,7 @@
         return contractFields.map((f) => {
             if (f.assignee === "issuer" || scenario.filled) return { ...f, filled: true, value: filledValues[f.id] }
             if (!responding) return f
-            const drawn = f.kind === "signature" || f.kind === "stamp"
+            const drawn = f.kind === "signature"
             const value = values[f.id]?.trim()
             return { ...f, filled: drawn ? (strokes[f.id] ?? 0) > 0 : Boolean(value), value }
         })
@@ -159,8 +159,8 @@
     {:else if preset.kind === "failure"}
         <FailureView code={preset.code} {txid} />
     {:else if scenario}
-        <div class="mx-auto max-w-5xl px-4 pt-8 pb-24 sm:px-8 lg:pt-12">
-            <header class="max-w-3xl">
+        <div class="container-page pt-8 pb-24 lg:pt-12">
+            <header>
                 <p class={eyebrowClass}>{c.eyebrow}</p>
                 <h1 class="{pageTitleClass} mt-2">{sampleDocument.title}</h1>
                 <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -173,11 +173,9 @@
                 </div>
             </header>
 
-            <div
-                class="mt-6 flex flex-col gap-5 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,370px)] lg:items-start lg:gap-10"
-            >
-                <!-- スマホでは両方の列を解いて order で並べ替え、PC では 2 列に戻す -->
-                <div class="contents lg:block lg:min-w-0 lg:space-y-8">
+            <div class="mt-8 flex flex-col gap-5">
+                <!-- どの幅でも 1 列にし、order で 状態、文書、応答、当事者、記録の順に並べる -->
+                <div class="contents">
                     <div class="order-2">
                         <DocumentPanel
                             title={sampleDocument.title}
@@ -193,9 +191,7 @@
                     <div class="order-7"><OriginalCheck preset={preset.original} /></div>
                 </div>
 
-                <aside
-                    class="contents lg:sticky lg:top-20 lg:-m-1 lg:block lg:max-h-[calc(100dvh-6rem)] lg:space-y-5 lg:overflow-y-auto lg:p-1"
-                >
+                <aside class="contents">
                     <div class="order-1">
                         <StatusCard
                             {scenario}

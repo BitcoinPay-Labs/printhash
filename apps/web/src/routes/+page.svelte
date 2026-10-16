@@ -47,11 +47,11 @@
 
 <svelte:head><title>PrintHash.</title></svelte:head>
 
-<section class="phi-grid relative">
-    <div class="mx-auto flex min-h-[52vh] max-w-5xl sm:min-h-[72vh] flex-col justify-end px-4 pt-24 pb-14 sm:px-8">
+<section>
+    <div class="container-page phi-grid flex min-h-[52vh] flex-col justify-end pt-24 pb-14 sm:min-h-[72vh]">
         <p class="font-mono text-[11px] text-ink-3">{h.badge}</p>
         <h1
-            class="mt-5 max-w-[14em] text-[30px] leading-[1.12] font-medium tracking-[-0.035em] [word-break:auto-phrase] sm:text-[56px] lg:text-[68px]"
+            class="mt-5 text-[30px] leading-[1.12] font-medium tracking-[-0.035em] [word-break:auto-phrase] sm:text-[52px]"
         >
             {h.title}
         </h1>
@@ -62,7 +62,7 @@
     </div>
 </section>
 
-<div class="mx-auto max-w-[680px] px-4 sm:px-8">
+<div class="container-page">
     <ul class="dash-rule space-y-2.5 border-y py-8 text-[13px]">
         <li class="flex items-start gap-2.5"><FlaskConical class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{h.honesty[0]?.title}</li>
         <li class="flex items-start gap-2.5">
@@ -72,8 +72,8 @@
         </li>
         <li class="flex items-start gap-2.5">
             <FileText class="mt-[3px] size-3.5 shrink-0 text-ink-3" />{ja
-                ? "PDF 内の画像・ロゴ・印影は署名の対象に含まれません"
-                : "Images, logos and stamps in the PDF are not signed"}
+                ? "PDF 内の画像とロゴは署名の対象に含まれません"
+                : "Images and logos in the PDF are not signed"}
         </li>
     </ul>
 

@@ -24,7 +24,7 @@
 
 <svelte:head>
     <title>PrintHash — on-chain e-contracts (BSV testnet, experimental)</title>
-    <meta name="description" content="ブラウザで暗号化する、オンチェーン電子契約。BSV testnet 上の実験的なサービスです。" />
+    <meta name="description" content="On-chain e-contracts, encrypted in your browser. An experiment on the BSV testnet." />
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col">

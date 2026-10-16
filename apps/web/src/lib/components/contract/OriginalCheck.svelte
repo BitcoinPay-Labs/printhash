@@ -20,7 +20,7 @@
     let picked = $state<{ name: string; ok: boolean } | null>(null)
 
     $effect(() => {
-        picked = preset ? { name: preset === "match" ? sampleDocument.fileName : "業務委託契約書_最終版.pdf", ok: preset === "match" } : null
+        picked = preset ? { name: preset === "match" ? sampleDocument.fileName : "service-agreement-final.pdf", ok: preset === "match" } : null
     })
 
     function choose(event: Event) {

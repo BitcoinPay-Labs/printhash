@@ -8,11 +8,10 @@
     import ShieldAlert from "@lucide/svelte/icons/shield-alert"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
     import { untrack } from "svelte"
-    import PaperSheet from "#lib/components/doc/PaperSheet.svelte"
     import Field from "#lib/components/ui/Field.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import Segmented from "#lib/components/ui/Segmented.svelte"
-    import { cardClass, inputClass, sectionTitleClass } from "#lib/components/ui/styles.js"
+    import { inputClass, sectionTitleClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { counterpartyKey, myKey, sampleDocument } from "#lib/mock/data.js"
     import { localIsoDate } from "./mock.js"
@@ -95,7 +94,7 @@
     })
 </script>
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+<div>
     <div class="min-w-0 space-y-8">
         <!-- 公開鍵 -->
         <section class="space-y-4">
@@ -118,8 +117,8 @@
 
             {#if pubOk}
                 <!-- 指紋は声に出して読み合わせやすいよう、4 文字ずつ大きく並べる -->
-                <div class="rounded-lg border border-ai/25 bg-ai-soft p-5">
-                    <p class="flex items-center gap-2 text-[13px] font-semibold text-ai">
+                <div class="rounded-lg border border-note/25 bg-note-soft p-5">
+                    <p class="flex items-center gap-2 text-[13px] font-semibold text-note">
                         <Fingerprint class="size-4" />{p.fpTitle}
                     </p>
                     <p class="mt-3 font-mono text-[12px] tracking-[0.12em] text-ink-3">fp {fpShort}</p>
@@ -132,7 +131,7 @@
                             >
                         {/each}
                     </div>
-                    <p class="mt-4 flex items-start gap-2 border-t border-ai/20 pt-3 text-[12.5px] leading-relaxed text-ink-2">
+                    <p class="mt-4 flex items-start gap-2 border-t border-note/20 pt-3 text-[12.5px] leading-relaxed text-ink-2">
                         <TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-warn" />{p.fpLongCheck}
                     </p>
                 </div>
@@ -204,24 +203,4 @@
         </section>
     </div>
 
-    <!-- 整えている書類と、その宛先。紙を手元に置いたまま相手を決める感覚にする -->
-    <aside class="hidden lg:block">
-        <div class="sticky top-24 space-y-3">
-            <div class="{cardClass} p-4">
-                <p class="text-[12px] text-ink-3">{i18n.t.newContract.steps.upload}</p>
-                <p class="mt-0.5 truncate text-[14px] font-semibold">{sampleDocument.title}</p>
-                <dl class="mt-3 space-y-1.5 border-t border-rule pt-3 text-[12.5px]">
-                    <div class="flex justify-between gap-3">
-                        <dt class="text-ink-3">{i18n.t.newContract.steps.party}</dt>
-                        <dd class="hash text-right {pubOk ? 'text-ai' : 'text-ink-3'}">{pubOk ? fpShort : "—"}</dd>
-                    </div>
-                    <div class="flex justify-between gap-3">
-                        <dt class="text-ink-3">{p.expiryLabel}</dt>
-                        <dd class="text-right">{expiryMode === "none" ? p.expiryNone : expiry || "—"}</dd>
-                    </div>
-                </dl>
-            </div>
-            <div class="rotate-[1.2deg] px-3"><PaperSheet page={1} title={sampleDocument.title} /></div>
-        </div>
-    </aside>
 </div>

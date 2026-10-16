@@ -40,10 +40,10 @@
             <li class="space-y-2 py-4 first:pt-1 last:pb-0">
                 <div class="flex items-center justify-between gap-2">
                     <span class="inline-flex items-center gap-2 text-[12.5px] text-ink-3">
-                        <span class="size-2 rounded-full {party.role === 'issuer' ? 'bg-shu' : 'bg-ai'}" aria-hidden="true"
+                        <span class="size-2 rounded-full {party.role === 'issuer' ? 'bg-accent' : 'bg-note'}" aria-hidden="true"
                         ></span>{party.keyLabel}
                     </span>
-                    {#if mine}<Badge tone={party.role === "issuer" ? "seal" : "info"}>{c.you}</Badge>{/if}
+                    {#if mine}<Badge tone={party.role === "issuer" ? "strong" : "info"}>{c.you}</Badge>{/if}
                 </div>
                 <p class="hash text-[17px] font-semibold tracking-[0.04em] text-ink">{party.key.fp}</p>
                 <HashStrip value={party.key.pub} class="text-[11px] leading-5 text-ink-3" />

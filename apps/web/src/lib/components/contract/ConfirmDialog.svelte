@@ -1,6 +1,6 @@
 <script lang="ts">
     /*
-     * 応答の確認。送った応答は撤回できないので、送信のボタンだけを朱にする。
+     * 応答の確認。送った応答は撤回できないので、送信のボタンだけを強調する。
      * 送信中は閉じられないようにし、段階を縦に並べて今どこにいるかを見せる。
      */
     import Check from "@lucide/svelte/icons/check"
@@ -84,8 +84,8 @@
         </ol>
     {:else}
         <div class="space-y-5">
-            <p class="flex gap-2.5 rounded-md bg-shu-soft px-3 py-2.5 text-[13.5px] text-ink">
-                <TriangleAlert class="mt-0.5 size-4 shrink-0 text-shu" />{consequence}
+            <p class="flex gap-2.5 rounded-md bg-accent-soft px-3 py-2.5 text-[13.5px] text-ink">
+                <TriangleAlert class="mt-0.5 size-4 shrink-0 text-accent" />{consequence}
             </p>
             {#if kind !== "accept"}
                 <Field label={c.reasonLabel} hint={c.reasonHint} for="{id}-reason">
@@ -100,7 +100,7 @@
             {/if}
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="ghost" onclick={onclose}>{i18n.t.common.cancel}</Button>
-                <Button variant="seal" onclick={() => onsend(reason)}><Send class="size-4" />{sendLabel}</Button>
+                <Button variant="commit" onclick={() => onsend(reason)}><Send class="size-4" />{sendLabel}</Button>
             </div>
         </div>
     {/if}

@@ -26,10 +26,10 @@
     }
 </script>
 
-<section class="mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20">
+<section class="container-page py-14 sm:py-20">
     <p class={eyebrowClass}>{c.eyebrow}</p>
     <h1 class="{pageTitleClass} mt-2">{c.openTitle}</h1>
-    <form class="{cardClass} trim-marks mt-8 space-y-4 p-5 sm:p-6" onsubmit={submit} novalidate>
+    <form class="{cardClass} mt-8 space-y-4 p-5 sm:p-6" onsubmit={submit} novalidate>
         <Field label={c.openLabel} for="{id}-txid" {error}>
             <input
                 id="{id}-txid"

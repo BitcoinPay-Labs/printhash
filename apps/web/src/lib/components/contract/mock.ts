@@ -39,7 +39,7 @@ export const contractFields: SheetField[] = [
         id: "f6",
         kind: "date",
         assignee: "counterparty",
-        label: "日付",
+        label: "Date",
         page: 2,
         x: 0.56,
         y: 0.87,
@@ -52,28 +52,28 @@ export const contractFields: SheetField[] = [
 /* 記入済みの契約で欄に入る値 */
 export const filledValues: Record<string, string> = {
     f2: "2026-10-16",
-    f3: "東京都渋谷区神宮前 1-2-3",
+    f3: "120 Market Street, San Francisco",
     f6: "2026-10-17",
 }
 
 /* 全文ビューに出す本文のモック。本物では契約から取り出したテキストの行になる */
 export const fullTextPages: string[][] = [
     [
-        "業務委託契約書",
-        "株式会社あすなろクリエイト（以下「甲」という）と山田デザイン事務所（以下「乙」という）は、次のとおり業務委託契約を締結する。",
-        "第 1 条（目的）",
-        "甲は乙に対し、甲の Web サイトの制作業務を委託し、乙はこれを受託する。",
-        "第 2 条（委託料）",
-        "委託料は金 800,000 円（消費税別）とし、甲は検収の翌月末日までに乙の指定する口座へ支払う。",
-        "第 3 条（納期）",
-        "乙は 2026 年 12 月 25 日までに成果物を甲に納品する。",
+        "Service Agreement",
+        "This agreement is made between Northwind Studio Inc. (the Client) and Harbor & Pine Design (the Contractor).",
+        "1. Scope",
+        "The Client engages the Contractor to design and build the Client's website, and the Contractor accepts.",
+        "2. Fees",
+        "The fee is USD 8,000 excluding tax, payable by the end of the month following acceptance.",
+        "3. Delivery",
+        "The Contractor delivers the work to the Client by December 25, 2026.",
     ],
     [
-        "第 4 条（秘密保持）",
-        "甲および乙は、本契約に関して知り得た相手方の秘密情報を第三者に開示してはならない。",
-        "第 5 条（協議）",
-        "本契約に定めのない事項は、甲乙誠実に協議して定める。",
-        "本契約の成立を証するため、本書を電磁的に作成し、甲乙それぞれ署名する。",
+        "4. Confidentiality",
+        "Neither party discloses the other party's confidential information learned under this agreement.",
+        "5. Other matters",
+        "Matters not covered here are settled by good-faith discussion between the parties.",
+        "Both parties sign this agreement electronically.",
     ],
 ]
 
@@ -132,7 +132,7 @@ export const scenarios = {
             type: "decline",
             by: "counterparty",
             signedAt: "2026-10-17T09:30:00+09:00",
-            reason: "委託料の条件を再度ご相談させてください。",
+            reason: "I'd like to revisit the fee terms.",
         },
         inclusion: "CONFIRMED_2SRC",
         block: 1_724_301,
@@ -168,7 +168,7 @@ export const scenarios = {
             type: "cancel",
             by: "issuer",
             signedAt: "2026-10-18T15:00:00+09:00",
-            reason: "条件を見直して再発行します。",
+            reason: "Reissuing with revised terms.",
         },
         inclusion: "CONFIRMED_2SRC",
         block: 1_724_402,

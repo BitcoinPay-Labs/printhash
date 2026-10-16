@@ -35,7 +35,7 @@
     const seconds = (value: number) => (i18n.locale === "ja" ? `${value.toFixed(1)} 秒` : `${value.toFixed(1)} s`)
 </script>
 
-<section class="mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20" aria-busy="true">
+<section class="container-page py-14 sm:py-20" aria-busy="true">
     <p class={eyebrowClass}>{t.contractPage.eyebrow}</p>
     <h1 class="{pageTitleClass} mt-2">{t.contractPage.loadingTitle}</h1>
     <HashStrip value={txid} class="mt-3 text-[12px] text-ink-3" />

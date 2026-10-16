@@ -77,13 +77,10 @@
         {#if variant === "original"}
             <div class="mb-[2%] flex items-center justify-between">
                 <div class="h-[6cqw] w-[18cqw] rounded-[2px] bg-gradient-to-br from-[#555] to-[#bbb]"></div>
-                <div class="grid size-[9cqw] place-items-center rounded-full border-[0.5cqw] border-[#555]/70">
-                    <span class="text-[2.4cqw] font-bold text-[#555]/70">社印</span>
-                </div>
             </div>
         {/if}
         {#if page === 1 && title}
-            <p class="text-center text-[3.2cqw] font-semibold tracking-[0.3em]">{title}</p>
+            <p class="text-center text-[3.2cqw] font-semibold tracking-[0.02em]">{title}</p>
         {/if}
         {#each lines as line, index (index)}
             <div
@@ -116,7 +113,7 @@
     {#if watermark}
         <div class="pointer-events-none absolute inset-0 grid place-items-center">
             <span
-                class="-rotate-[24deg] rounded-[4px] border-[0.6cqw] border-[#c62828]/60 px-[3cqw] py-[0.6cqw] text-[7cqw] font-bold tracking-[0.2em] text-[#c62828]/60"
+                class="-rotate-[24deg] text-[6cqw] font-bold whitespace-nowrap tracking-[0.04em] text-[#c62828]/60"
                 >{watermark}</span
             >
         </div>

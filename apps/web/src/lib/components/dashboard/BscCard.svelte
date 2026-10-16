@@ -95,7 +95,7 @@
         <Button variant="ghost" size="sm" class="mt-3" onclick={close}>{d.bscClose}</Button>
     {:else if view.kind === "opening"}
         <p class="mt-4 flex items-center gap-2.5 rounded-md border border-dashed border-rule-strong px-4 py-3 text-[13px] text-ink-2" role="status">
-            <LoaderCircle class="size-4 shrink-0 animate-spin text-ai" />
+            <LoaderCircle class="size-4 shrink-0 animate-spin text-note" />
             <span class="min-w-0">
                 {d.bscOpening}
                 <span class="hash mt-0.5 block truncate text-[12px] text-ink-3">{view.fileName}</span>

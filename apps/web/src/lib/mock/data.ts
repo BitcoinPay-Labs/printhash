@@ -54,7 +54,7 @@ export type ContractSummary = {
 export const contracts: ContractSummary[] = [
     {
         txid: "9f2c4e1a7b3d5f6081c2e4a6b8d0f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5",
-        title: "業務委託契約書（2026 年度 Web 制作）",
+        title: "Service Agreement — 2026 Website Build",
         role: "issuer",
         status: "PENDING",
         confirmations: 3,
@@ -62,7 +62,7 @@ export const contracts: ContractSummary[] = [
     },
     {
         txid: "4b8e0d2f6a1c3e5b7d9f0a2c4e6b8d0f2a4c6e8b0d2f4a6c8e0b2d4f6a8c0e2b",
-        title: "秘密保持契約（NDA）",
+        title: "Mutual Non-Disclosure Agreement",
         role: "counterparty",
         status: "EXECUTED",
         confirmations: 12,
@@ -70,7 +70,7 @@ export const contracts: ContractSummary[] = [
     },
     {
         txid: "c1e3a5b7d9f1e3c5a7b9d1f3e5c7a9b1d3f5e7c9a1b3d5f7e9c1a3b5d7f9e1c3",
-        title: "物品売買契約 第 3 回納品分",
+        title: "Purchase Agreement — Third Delivery",
         role: "issuer",
         status: "SUBMITTED",
         confirmations: 0,
@@ -78,7 +78,7 @@ export const contracts: ContractSummary[] = [
     },
     {
         txid: "7d9f1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e",
-        title: "撮影協力に関する覚書",
+        title: "Memorandum on Photo Shoot Cooperation",
         role: "counterparty",
         status: "DECLINED",
         confirmations: 8,
@@ -86,7 +86,7 @@ export const contracts: ContractSummary[] = [
     },
     {
         txid: "2a4c6e8f0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4c6e8b0d2f4a",
-        title: "賃貸借契約の更新合意書",
+        title: "Lease Renewal Agreement",
         role: "issuer",
         status: "EXPIRED",
         confirmations: 30,
@@ -96,14 +96,14 @@ export const contracts: ContractSummary[] = [
 
 /* 契約書のページに描く本文のモック。文字の位置は pt 単位で、A4 は 595 x 842 */
 export const sampleDocument = {
-    title: "業務委託契約書",
+    title: "Service Agreement",
     pages: 2,
-    fileName: "業務委託契約書_2026.pdf",
+    fileName: "service-agreement-2026.pdf",
     sizeBytes: 284_312,
     sha256: "3f9a6c1e8b2d4f7a0c5e9b1d3f6a8c2e4b7d9f0a1c3e5b7d9f2a4c6e8b0d1f3a",
     chars: 4_812,
-    issuerName: "株式会社あすなろクリエイト",
-    counterpartyName: "山田デザイン事務所",
+    issuerName: "Northwind Studio Inc.",
+    counterpartyName: "Harbor & Pine Design",
     createdAt: "2026-10-16T11:40:00+09:00",
     expiry: "2026-10-31",
 }
@@ -116,7 +116,7 @@ export function shortHash(value: string, head = 8, tail = 6) {
 /* 契約書のページに置く欄のモック。位置と大きさはページに対する割合で、0〜1 */
 export type SheetField = {
     id: string
-    kind: "signature" | "text" | "date" | "stamp"
+    kind: "signature" | "text" | "date"
     assignee: "issuer" | "counterparty"
     label: string
     page: number
@@ -134,7 +134,7 @@ export const sampleFields: SheetField[] = [
         id: "f1",
         kind: "signature",
         assignee: "issuer",
-        label: "委託者署名",
+        label: "Client signature",
         page: 2,
         x: 0.1,
         y: 0.78,
@@ -146,7 +146,7 @@ export const sampleFields: SheetField[] = [
         id: "f2",
         kind: "date",
         assignee: "issuer",
-        label: "日付",
+        label: "Date",
         page: 2,
         x: 0.1,
         y: 0.87,
@@ -158,7 +158,7 @@ export const sampleFields: SheetField[] = [
         id: "f3",
         kind: "text",
         assignee: "counterparty",
-        label: "住所",
+        label: "Address",
         page: 2,
         x: 0.56,
         y: 0.7,
@@ -170,24 +170,12 @@ export const sampleFields: SheetField[] = [
         id: "f4",
         kind: "signature",
         assignee: "counterparty",
-        label: "受託者署名",
+        label: "Contractor signature",
         page: 2,
         x: 0.56,
         y: 0.78,
         w: 0.34,
         h: 0.07,
         required: true,
-    },
-    {
-        id: "f5",
-        kind: "stamp",
-        assignee: "counterparty",
-        label: "印影",
-        page: 2,
-        x: 0.78,
-        y: 0.87,
-        w: 0.1,
-        h: 0.07,
-        required: false,
     },
 ]

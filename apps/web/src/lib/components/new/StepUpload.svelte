@@ -142,7 +142,7 @@
 {#snippet dropZone()}
     <label
         class="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed px-6 py-14 text-center transition-colors {dragging
-            ? 'border-shu bg-shu-soft'
+            ? 'border-accent bg-accent-soft'
             : 'border-rule-strong bg-surface hover:border-ink-3'}"
         ondragover={(event) => {
             event.preventDefault()
@@ -193,7 +193,7 @@
             <div class="mx-auto mt-6 w-40 opacity-40" aria-hidden="true"><PaperSheet page={1} /></div>
         </div>
     {:else}
-        <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="grid gap-8">
             <!-- 紙のプレビュー -->
             <section class="min-w-0 space-y-3" aria-labelledby="upload-preview">
                 <div class="flex flex-wrap items-center justify-between gap-3">

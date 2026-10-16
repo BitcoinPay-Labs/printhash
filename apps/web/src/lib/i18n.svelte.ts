@@ -6,7 +6,7 @@ export type Messages = (typeof messages)["ja"]
 const STORAGE_KEY = "printhash.locale"
 
 class I18n {
-    locale = $state<Locale>("ja")
+    locale = $state<Locale>("en")
     t = $derived(messages[this.locale] as Messages)
 
     /* ブラウザで一度だけ呼び、保存した言語を戻す */
@@ -15,7 +15,7 @@ class I18n {
             const saved = localStorage.getItem(STORAGE_KEY)
             if (saved === "ja" || saved === "en") this.locale = saved
         } catch {
-            // 保存できない環境では既定の日本語のまま使う
+            // 保存できない環境では既定の英語のまま使う
         }
     }
 

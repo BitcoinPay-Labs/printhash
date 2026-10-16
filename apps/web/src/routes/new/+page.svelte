@@ -76,7 +76,7 @@
 </svelte:head>
 
 <RequireKey>
-    <div class="mx-auto max-w-5xl px-4 pt-6 pb-28 sm:px-8 sm:pt-8">
+    <div class="container-page pt-6 pb-28 sm:pt-8">
         <StepNav current={step} onjump={(target) => go(target)} />
 
         {#key `${step}:${view}`}
@@ -104,7 +104,7 @@
     {#if key !== "done"}
         <!-- 戻ると次へは画面の下に固定し、紙を見ながらいつでも押せるようにする -->
         <div class="sticky bottom-0 z-20 border-t border-rule bg-paper/95 backdrop-blur-sm">
-            <div class="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:px-8">
+            <div class="container-page flex items-center gap-3 py-3">
                 {#if step > 1}
                     <Button variant="ghost" onclick={() => go(step - 1)}><ArrowLeft class="size-4" />{n.back}</Button>
                 {/if}

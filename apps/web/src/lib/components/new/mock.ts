@@ -18,7 +18,7 @@ export const draftFields: SheetField[] = [
         id: "f6",
         kind: "text",
         assignee: "issuer",
-        label: "委託者名",
+        label: "Client name",
         page: 2,
         x: 0.1,
         y: 0.7,

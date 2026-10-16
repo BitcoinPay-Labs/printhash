@@ -1,5 +1,5 @@
 <script lang="ts">
-    /* 秘密の値を入れる枠。朱の破線で囲み、扱いに注意が要ることを示す */
+    /* 秘密の値を入れる枠。破線で囲み、扱いに注意が要ることを示す */
     import type { Snippet } from "svelte"
 
     let { label, children }: { label: string; children: Snippet } = $props()

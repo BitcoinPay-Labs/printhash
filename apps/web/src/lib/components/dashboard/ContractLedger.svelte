@@ -1,6 +1,6 @@
 <script lang="ts">
     /*
-     * 契約の一覧を帳簿のように罫線で区切って見せる。PC では表、スマホでは 1 件ずつのカードにする。
+     * 契約の一覧を罫線で区切って見せる。どの幅でも 1 件ずつの行にする。
      * 状態の更新はモックで、1 件ずつ進むように見せるだけにしている。
      */
     import ArrowRight from "@lucide/svelte/icons/arrow-right"
@@ -128,12 +128,12 @@
     {#if refresh.kind === "running"}
         {@const current = Math.min(refresh.done + 1, targets)}
         <div class="flex items-center gap-3 border-b border-rule px-4 py-2.5 sm:px-5" role="status">
-            <RefreshCw class="size-3.5 shrink-0 animate-spin text-ai" />
+            <RefreshCw class="size-3.5 shrink-0 animate-spin text-note" />
             <div class="min-w-0 flex-1">
                 <p class="text-[13px] text-ink">{d.refreshing(current, targets)}</p>
                 <div class="mt-1.5 h-1 overflow-hidden rounded-full bg-rule" aria-hidden="true">
                     <div
-                        class="h-full rounded-full bg-ai transition-[width] duration-500"
+                        class="h-full rounded-full bg-note transition-[width] duration-500"
                         style:width="{targets ? (refresh.done / targets) * 100 : 0}%"
                     ></div>
                 </div>
@@ -158,46 +158,8 @@
             {/if}
         </div>
     {:else}
-        <!-- PC は表にして列で比べやすくする -->
-        <table class="hidden w-full border-collapse text-left md:table">
-            <thead>
-                <tr class="border-b border-rule text-[11.5px] text-ink-3">
-                    <th scope="col" class="w-12 py-2 pr-2 pl-5 font-medium">No.</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">{d.listTitle}</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">{ja ? "状態" : "Status"}</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">{d.role}</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">{ja ? "承認" : "Confs"}</th>
-                    <th scope="col" class="py-2 pr-4 font-medium">{d.updated}</th>
-                    <th scope="col" class="py-2 pr-5"><span class="sr-only">{d.openContract}</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                {#each items as item, index (item.txid)}
-                    <tr class="border-b border-rule align-top transition-colors last:border-b-0 hover:bg-hover">
-                        <td class="py-3.5 pr-2 pl-5 font-mono text-[12px] tabular-nums text-ink-3">
-                            {String(index + 1).padStart(2, "0")}
-                        </td>
-                        <td class="w-full max-w-0 py-3.5 pr-4">
-                            <a href="/c#{item.txid}" class="block truncate text-[14px] font-medium text-ink hover:underline" title={item.title}>
-                                {item.title}
-                            </a>
-                            <span class="hash mt-0.5 block text-[12px] text-ink-3" title={item.txid}>{shortHash(item.txid)}</span>
-                        </td>
-                        <td class="py-3.5 pr-4"><StatusBadge status={item.status} /></td>
-                        <td class="py-3.5 pr-4 text-[13px] whitespace-nowrap text-ink-2">{s.role[item.role]}</td>
-                        <td class="py-3.5 pr-4 whitespace-nowrap">{@render confirmationsCell(item)}</td>
-                        <td class="py-3.5 pr-4 whitespace-nowrap">{@render updatedCell(item)}</td>
-                        <td class="py-2.5 pr-4 text-right whitespace-nowrap">
-                            <a href="/c#{item.txid}" class={textActionClass}>{d.openContract}<ArrowRight class="size-3.5" /></a>
-                            {@render forgetButton(item, false)}
-                        </td>
-                    </tr>
-                {/each}
-            </tbody>
-        </table>
-
-        <!-- スマホは 1 件ずつのカードにして、横にはみ出さないようにする -->
-        <ol class="md:hidden">
+        <!-- 1 列のページに収まるよう、どの幅でも 1 件ずつの行にする -->
+        <ol>
             {#each items as item, index (item.txid)}
                 <li class="border-b border-rule px-4 py-4 last:border-b-0">
                     <div class="flex items-start gap-3">

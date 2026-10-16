@@ -1,5 +1,5 @@
 <script lang="ts">
-    /* 紙の上の欄。自分の欄は朱、相手の欄は藍の破線で囲む。紙は常に白なので色は固定値にする */
+    /* 紙の上の欄。自分の欄は K100、相手の欄は K55 の破線で囲む。紙は常に白なので色は固定値にする */
     import type { SheetField } from "#lib/mock/data.js"
     import SignatureInk from "./SignatureInk.svelte"
 
@@ -17,11 +17,6 @@
 >
     {#if field.filled && field.kind === "signature"}
         <SignatureInk class="text-[#000000]" />
-    {:else if field.filled && field.kind === "stamp"}
-        <span
-            class="mx-auto grid aspect-square h-[95%] place-items-center rounded-full border-2 border-[#000000] text-[10px] font-bold text-[#000000]"
-            >山田</span
-        >
     {:else if field.filled && field.value}
         <span class="text-[clamp(7px,1.6cqw,12px)] leading-none text-[#000000]">{field.value}</span>
     {:else}

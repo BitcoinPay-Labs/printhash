@@ -10,8 +10,8 @@
 
 <svelte:head><title>{page.status} · PrintHash.</title></svelte:head>
 
-<section class="phi-grid">
-    <div class="mx-auto flex min-h-[64vh] max-w-5xl flex-col justify-end px-4 pb-16 sm:px-8">
+<section>
+    <div class="container-page phi-grid flex min-h-[64vh] flex-col justify-end pb-16">
         <p class="font-mono text-[11px] text-ink-3">{page.status}</p>
         <h1 class="mt-4 text-[38px] leading-[1.12] font-medium tracking-[-0.035em] sm:text-[56px]">
             {notFound ? (ja ? "見つかりません" : "Not found") : (ja ? "表示できません" : "Something went wrong")}

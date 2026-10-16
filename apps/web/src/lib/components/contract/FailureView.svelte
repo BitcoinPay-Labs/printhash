@@ -37,7 +37,7 @@
     const retryable = $derived(code === "NOT_FOUND" || code === "UNAVAILABLE")
 </script>
 
-<section class="mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20">
+<section class="container-page py-14 sm:py-20">
     <p class={eyebrowClass}>{c.eyebrow}</p>
     <div class="{cardClass} mt-4 overflow-hidden">
         <div class="flex items-start gap-4 border-b border-rule p-5 sm:p-6">

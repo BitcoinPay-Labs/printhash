@@ -23,13 +23,8 @@
     {@const invite = `https://printhash.vercel.app/new?to=${key.pub}`}
     <Dialog open={session.keyPanelOpen} onclose={() => (session.keyPanelOpen = false)} title={p.title} placement="side">
         <div class="space-y-6">
-            <!-- 指紋を角印の印影のように大きく見せる。相手と口頭で照合しやすくするため -->
-            <div class="flex items-center gap-4 rounded-lg bg-surface p-4">
-                <div class="grid size-16 shrink-0 place-items-center rounded-md border border-ink text-ink">
-                    <span class="hash text-center text-[11px] leading-tight font-semibold">
-                        {#each key.fp.split("·") as part (part)}<span class="block">{part}</span>{/each}
-                    </span>
-                </div>
+            <!-- 指紋を大きく見せる。相手と口頭で照合しやすくするため -->
+            <div class="rounded-lg bg-surface p-4">
                 <div class="min-w-0">
                     <p class="text-[12px] text-ink-3">{p.fp}</p>
                     <p class="hash text-[20px] font-semibold tracking-wider">{key.fp}</p>

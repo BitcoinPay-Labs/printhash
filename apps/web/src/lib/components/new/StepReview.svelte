@@ -10,7 +10,7 @@
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
     import Lock from "@lucide/svelte/icons/lock"
     import RotateCw from "@lucide/svelte/icons/rotate-cw"
-    import Stamp from "@lucide/svelte/icons/stamp"
+    import PenLine from "@lucide/svelte/icons/pen-line"
     import Trash2 from "@lucide/svelte/icons/trash-2"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
     import { untrack } from "svelte"
@@ -88,7 +88,7 @@
     const stageIndex = $derived(sending ? stages.indexOf(sending) : -1)
 </script>
 
-<div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+<div class="grid gap-8">
     <!-- 文書の全ページ -->
     <section class="min-w-0 space-y-3" aria-labelledby="review-doc">
         <h2 id="review-doc" class={sectionTitleClass}>{r.docTitle}</h2>
@@ -178,12 +178,12 @@
                     {/each}
                 </ol>
             {:else if locked}
-                <Button variant="seal" size="lg" class="w-full" onclick={send}>
+                <Button variant="commit" size="lg" class="w-full" onclick={send}>
                     <RotateCw class="size-4" />{r.resend}
                 </Button>
             {:else}
-                <Button variant="seal" size="lg" class="w-full" onclick={send} disabled={over}>
-                    <Stamp class="size-4" />{r.send}
+                <Button variant="commit" size="lg" class="w-full" onclick={send} disabled={over}>
+                    <PenLine class="size-4" />{r.send}
                 </Button>
             {/if}
 

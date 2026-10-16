@@ -116,7 +116,7 @@
 
                 <Checkbox label={g.backupConfirm} bind:checked={backedUp} />
 
-                <Button variant="seal" size="lg" class="w-full" disabled={!backedUp} onclick={() => session.login()}>
+                <Button variant="commit" size="lg" class="w-full" disabled={!backedUp} onclick={() => session.login()}>
                     {g.createContinue}
                 </Button>
             </div>

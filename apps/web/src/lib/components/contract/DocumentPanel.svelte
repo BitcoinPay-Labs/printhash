@@ -96,7 +96,7 @@
         {/if}
         {#if showSignTarget}
             <p class="flex items-center gap-2 text-[13px] text-ink-2">
-                <ScanEye class="size-4 shrink-0 text-shu" />{t.contractPage.signTarget}
+                <ScanEye class="size-4 shrink-0 text-accent" />{t.contractPage.signTarget}
             </p>
         {/if}
         <ol class="space-y-6">

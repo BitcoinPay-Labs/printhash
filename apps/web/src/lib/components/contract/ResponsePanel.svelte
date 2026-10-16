@@ -44,7 +44,7 @@
 
     const mine = $derived(fields.filter((f) => f.assignee === "counterparty"))
     const isFilled = (f: SheetField) =>
-        f.kind === "signature" || f.kind === "stamp" ? (strokes[f.id] ?? 0) > 0 : (values[f.id] ?? "").trim() !== ""
+        f.kind === "signature" ? (strokes[f.id] ?? 0) > 0 : (values[f.id] ?? "").trim() !== ""
     const required = $derived(mine.filter((f) => f.required))
     const requiredDone = $derived(required.filter(isFilled).length)
 
@@ -79,7 +79,7 @@
             <p class="flex gap-2 font-medium text-danger"><CircleAlert class="mt-0.5 size-4 shrink-0" />{t.contractPage.notices.failed}</p>
             <p class="pl-6 text-ink-2">{t.chainErrors.TIMEOUT}</p>
             <p class="flex gap-2 text-warn"><Timer class="mt-0.5 size-4 shrink-0" />{t.contractPage.notices.mayStillApply}</p>
-            <Button variant="seal" size="sm" class="ml-6"><RotateCw class="size-3.5" />{a.resendSame}</Button>
+            <Button variant="commit" size="sm" class="ml-6"><RotateCw class="size-3.5" />{a.resendSame}</Button>
         </div>
     {/if}
 
@@ -99,14 +99,14 @@
         {#if !closed}
             <div class="mt-5 space-y-4 border-t border-rule pt-4">
                 <div class="flex items-baseline justify-between gap-2">
-                    <h3 class="inline-flex items-center gap-2 text-[14px] font-semibold"><PenLine class="size-4 text-shu" />{a.fillTitle}</h3>
+                    <h3 class="inline-flex items-center gap-2 text-[14px] font-semibold"><PenLine class="size-4 text-accent" />{a.fillTitle}</h3>
                 </div>
                 {#each mine as field (field.id)}
-                    {#if field.kind === "signature" || field.kind === "stamp"}
+                    {#if field.kind === "signature"}
                         <SignaturePad
                             kind={field.kind}
                             label="{field.label}{field.required ? ` (${t.fields.required})` : ''}"
-                            bind:strokes={strokes[field.id]}
+                            bind:strokes={() => strokes[field.id] ?? 0, (next) => (strokes[field.id] = next)}
                         />
                     {:else}
                         <Field
@@ -138,7 +138,7 @@
 
         <div class="mt-5 grid gap-2">
             <Button
-                variant="seal"
+                variant="commit"
                 size="lg"
                 class="w-full"
                 disabled={closed || requiredDone < required.length}

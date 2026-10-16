@@ -1,6 +1,6 @@
 <script lang="ts">
     /*
-     * 契約の状態カード。状態、確定度、自分の役割を並べ、締結した契約には朱の印を押す。
+     * 契約の状態カード。状態、確定度、自分の役割を並べる。
      * 状態の意味はバッジが伝えるので、説明の文は置かない。
      */
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
@@ -11,7 +11,6 @@
     import { cardClass, textActionClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { finalityOf, type Scenario } from "./mock.js"
-    import SealStamp from "./SealStamp.svelte"
 
     let {
         scenario,
@@ -30,10 +29,6 @@
     const t = $derived(i18n.t)
     const finality = $derived(finalityOf(scenario))
     const finalityTone = $derived(finality === "final" ? "ok" : finality === "1conf" ? "info" : "neutral")
-    const executed = $derived(scenario.status === "EXECUTED")
-    const sealDate = $derived(
-        scenario.response ? scenario.response.signedAt.slice(0, 10).replaceAll("-", ".") : "",
-    )
     const checkedTime = $derived(
         new Intl.DateTimeFormat(i18n.locale === "ja" ? "ja-JP" : "en-US", {
             timeStyle: "medium",
@@ -43,11 +38,7 @@
 </script>
 
 <section class="{cardClass} relative overflow-hidden" aria-label={t.status.labels[scenario.status]}>
-    {#if executed}
-        <!-- 締結の印。紙に押した朱肉のように、カードの右上に少しはみ出して押す -->
-        <SealStamp label={t.renderMode.EXECUTED} date={sealDate} class="absolute -top-1 right-3" />
-    {/if}
-    <div class="space-y-4 p-5 {executed ? 'pr-28' : ''}">
+    <div class="space-y-4 p-5">
         <StatusBadge status={scenario.status} class="text-[13px]" />
         <p class="text-[13.5px] text-ink-2">{t.contractPage.youAre(t.status.role[scenario.role])}</p>
         {#if scenario.response || scenario.status !== "PENDING"}
