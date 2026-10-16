@@ -110,6 +110,23 @@ svg.lucide {
     pointer-events: none;
 }
 
+/*
+ * スマホでの拡大を止める。iOS は 16px より小さい入力欄を押すと拡大するので、
+ * タッチの端末では入力欄を 16px にする。レイヤーの外に置き、部品ごとの文字の大きさより優先する。
+ * 2 本指での拡大は、見づらい人のために残す
+ */
+html {
+    touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+    textarea,
+    select {
+        font-size: 16px;
+    }
+}
+
 /* ハッシュとアドレスは等幅で、数字の幅をそろえる */
 .hash {
     font-family: var(--font-mono);
