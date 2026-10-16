@@ -52,7 +52,8 @@
                         {#if isDone}<Check class="size-3.5" />{:else}{step}{/if}
                     </span>
                     <span
-                        class="text-[13px] whitespace-nowrap {isCurrent
+                        data-label={n.steps[key]}
+                        class="reserve-bold text-[13px] whitespace-nowrap {isCurrent
                             ? 'font-semibold text-ink'
                             : isDone
                               ? 'text-ink-2'

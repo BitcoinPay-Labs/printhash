@@ -91,6 +91,25 @@ svg.lucide {
     stroke-width: 1.5;
 }
 
+/*
+ * 太さが切り替わる文字の幅を、太字の幅で先に確保する。
+ * data-label に同じ文字を入れると、太字の写しを高さ 0 で重ね、幅だけを取る。
+ * 写しは同じ文字の大きさで組むので、確保する幅は em で決まり、言語を問わず太字の幅と一致する
+ */
+.reserve-bold {
+    display: inline-flex;
+    flex-direction: column;
+}
+.reserve-bold::after {
+    content: attr(data-label);
+    font-weight: 600;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    user-select: none;
+    pointer-events: none;
+}
+
 /* ハッシュとアドレスは等幅で、数字の幅をそろえる */
 .hash {
     font-family: var(--font-mono);
