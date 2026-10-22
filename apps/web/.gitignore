@@ -21,3 +21,6 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# @printhash/pdf の copy-assets が出すフォント。pdfjs は static/pdfjs/.gitignore が除く
+/static/fonts/

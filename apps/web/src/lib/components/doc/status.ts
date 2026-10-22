@@ -1,5 +1,5 @@
+import type { ContractStatus } from "@printhash/bsc"
 import type { Tone } from "#lib/components/ui/styles.js"
-import type { ContractStatus } from "#lib/mock/data.js"
 
 /* 契約の状態ごとの色。締結は緑、応答待ちは黄、反映待ちは K100、失敗と無効は赤、終わったものは灰 */
 export const statusTone: Record<ContractStatus, Tone> = {

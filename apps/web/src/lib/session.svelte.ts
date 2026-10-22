@@ -1,44 +1,53 @@
-import { type MockKey, myKey } from "#lib/mock/data.js"
-
 /*
- * ログイン中の鍵のモック。本物の鍵は扱わず、どんな入力でも同じモックの鍵でログインした扱いにする。
- * 本物と同じく、このタブの sessionStorage にだけ状態を残す。
+ * 画面から読むログインの状態。中身は session.ts にあり、ここでは Svelte の反応と鍵の画面の開け閉めだけを足す
  */
+import { isCryptoAvailable } from "@printhash/bsc"
+import { fromStore } from "svelte/store"
+import {
+    logout as endSession,
+    hydrateSession,
+    type SessionKey,
+    sessionHoldStore,
+    sessionStore,
+    syncSessionAcrossTabs,
+} from "./session.js"
 
-const STORAGE_KEY = "printhash.session"
+const state = fromStore(sessionStore)
+const holds = fromStore(sessionHoldStore)
 
 class Session {
-    /* ブラウザで状態を読み終えるまで false。サーバーの描画では鍵ゲートを出さない */
-    ready = $state(false)
-    key = $state<MockKey | null>(null)
+    /* 安全な接続（HTTPS か localhost）で WebCrypto が使えるか。調べる前は unknown */
+    secure = $state<"unknown" | "ok" | "blocked">("unknown")
     keyPanelOpen = $state(false)
 
-    restore() {
-        try {
-            if (sessionStorage.getItem(STORAGE_KEY) === "1") this.key = myKey
-        } catch {
-            // 保存できない環境では毎回ログインする
-        }
-        this.ready = true
+    /* 鍵を読み終えるまで false。サーバーの描画とその直後は鍵の画面を出さない */
+    get ready(): boolean {
+        return this.secure !== "unknown" && (this.secure === "blocked" || state.current.phase !== "loading")
     }
 
-    login() {
-        this.key = myKey
-        try {
-            sessionStorage.setItem(STORAGE_KEY, "1")
-        } catch {
-            // 保存できなくてもこのページの中ではログインを続ける
-        }
+    get key(): SessionKey | null {
+        const s = state.current
+        return s.phase === "ready" ? s.key : null
     }
 
-    logout() {
-        this.key = null
-        this.keyPanelOpen = false
-        try {
-            sessionStorage.removeItem(STORAGE_KEY)
-        } catch {
-            // 保存できない環境では何もしない
-        }
+    /* 取り消せない送信の途中。ログアウトを押せなくする */
+    get logoutBlocked(): boolean {
+        return holds.current.holds.length > 0
+    }
+
+    /* ブラウザで一度だけ呼ぶ。返す関数でタブ間の追従を止める */
+    start(): () => void {
+        const ok = isCryptoAvailable()
+        this.secure = ok ? "ok" : "blocked"
+        if (!ok) return () => {}
+        hydrateSession()
+        return syncSessionAcrossTabs()
+    }
+
+    logout(): boolean {
+        const done = endSession()
+        if (done) this.keyPanelOpen = false
+        return done
     }
 }
 

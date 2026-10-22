@@ -1,6 +1,7 @@
 <script lang="ts">
     /* ハッシュなしで /c を開いたときの入口。形式だけを確かめ、ハッシュに入れて同じページで開く */
     import FileSearch from "@lucide/svelte/icons/file-search"
+    import { normalizeContractId } from "@printhash/bsc"
     import { goto } from "$app/navigation"
     import Button from "#lib/components/ui/Button.svelte"
     import Field from "#lib/components/ui/Field.svelte"
@@ -15,13 +16,12 @@
 
     function submit(event: SubmitEvent) {
         event.preventDefault()
-        const txid = value.trim().toLowerCase()
-        if (!/^[0-9a-f]{64}$/.test(txid)) {
+        const txid = normalizeContractId(value)
+        if (txid === null) {
             error = i18n.t.status.reasons.BAD_ID
             return
         }
         error = null
-        // 確認用の ?state= を外し、ハッシュだけで契約を開く
         goto(`/c#${txid}`, { replace: false })
     }
 </script>

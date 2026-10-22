@@ -1,7 +1,7 @@
 <script lang="ts">
     /*
-     * ステップ 3。紙の上に欄を置き、それぞれを自分か相手に割り当てる。
-     * 紙を主役にして左に大きく出し、欄の種類と選択中の欄の編集は右のパネルにまとめる。
+     * ステップ 3。紙の上に欄を置き、それぞれを自分か相手に割り当てる（SPEC §8.2、§3.8）。
+     * 欄は紙に対する %（左上が原点）で持ち、Doc を作るときに q の矩形にする
      */
     import Circle from "@lucide/svelte/icons/circle"
     import CircleCheck from "@lucide/svelte/icons/circle-check"
@@ -9,110 +9,115 @@
     import Trash2 from "@lucide/svelte/icons/trash-2"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
     import X from "@lucide/svelte/icons/x"
-    import { untrack } from "svelte"
-    import PaperSheet from "#lib/components/doc/PaperSheet.svelte"
+    import { FieldType, Party, type PercentRect } from "@printhash/bsc"
     import SheetFieldView from "#lib/components/doc/SheetField.svelte"
+    import type { SheetFieldData } from "#lib/components/doc/sheet.js"
     import Button from "#lib/components/ui/Button.svelte"
     import Checkbox from "#lib/components/ui/Checkbox.svelte"
     import Field from "#lib/components/ui/Field.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import Segmented from "#lib/components/ui/Segmented.svelte"
     import { cardClass, inputClass } from "#lib/components/ui/styles.js"
+    import { keyboardRect, minPercentForPage } from "#lib/contract/field-geometry.js"
+    import { previewRenderInput } from "#lib/contract/render-input.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { type SheetField, sampleDocument } from "#lib/mock/data.js"
-    import { draftFields, PAGE_H, PAGE_W } from "./mock.js"
-    import PagePager from "./PagePager.svelte"
+    import {
+        createDraftField,
+        type DraftField,
+        draftFieldRectQ,
+        draftPreviewContract,
+        FONT_SIZE_CHOICES_QQ,
+        fieldCounts,
+        fieldsProblems,
+        removeDraftField,
+        updateDraftField,
+    } from "#lib/new/draft.js"
+    import { updateDraft } from "#lib/new/draft-store.js"
+    import { newContract } from "#lib/new/state.svelte.js"
+    import { session } from "#lib/session.svelte.js"
+    import DraftPreview from "./DraftPreview.svelte"
 
-    let {
-        view,
-        canNext = $bindable(false),
-        blocker = $bindable<string | null>(null),
-    }: { view: string; canNext?: boolean; blocker?: string | null } = $props()
+    type Kind = "signature" | "stamp" | "text" | "date"
+    type Assignee = "issuer" | "counterparty"
 
-    type Kind = SheetField["kind"]
-    type Assignee = SheetField["assignee"]
-
-    const initial = untrack(() => view)
     const f = $derived(i18n.t.newContract.fields)
+    const draft = $derived(newContract.draft)
+    const pdf = $derived(draft.pdf)
+    const fields = $derived(draft.fields)
 
-    const initialFields = (): SheetField[] => {
-        if (initial === "empty") return []
-        if (initial === "problems") {
-            // 自分の署名欄だけがあり、1 つはページからはみ出している
-            return [
-                { ...(draftFields[0] as SheetField) },
-                { ...(draftFields[1] as SheetField), x: 0.88, w: 0.2 },
-            ]
-        }
-        return draftFields.map((field) => ({ ...field }))
-    }
-    let fields = $state<SheetField[]>(initialFields())
-    let selectedId = $state<string | null>(initial === "selected" || initial === "problems" ? "f1" : null)
-    let currentPage = $state(initial === "empty" ? 1 : 2)
+    let selectedId = $state<string | null>(null)
+    let currentPage = $state(1)
     let kind = $state<Kind>("signature")
     let assignee = $state<Assignee>("issuer")
-    let fontSizes = $state<Record<string, string>>({})
-    let nextId = 100
 
-    const defaultSize: Record<Kind, { w: number; h: number }> = {
-        signature: { w: 0.32, h: 0.07 },
-        text: { w: 0.3, h: 0.035 },
-        date: { w: 0.2, h: 0.035 },
+    const typeOf: Record<Kind, FieldType> = {
+        signature: FieldType.Signature,
+        stamp: FieldType.Stamp,
+        text: FieldType.Text,
+        date: FieldType.Date,
     }
-
-    const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+    const kindOf = (type: FieldType): Kind =>
+        type === FieldType.Signature ? "signature" : type === FieldType.Stamp ? "stamp" : type === FieldType.Text ? "text" : "date"
+    const assigneeOf = (party: Party): Assignee => (party === Party.Issuer ? "issuer" : "counterparty")
     const assigneeName = (value: Assignee) => (value === "issuer" ? i18n.t.assignee.self : i18n.t.assignee.other)
+    const fieldName = (field: DraftField) => field.label || i18n.t.fieldType[kindOf(field.type)]
 
-    function add(point: { x: number; y: number }) {
-        const size = defaultSize[kind]
-        const field: SheetField = {
-            id: `n${nextId++}`,
-            kind,
-            assignee,
-            label: i18n.t.fieldType[kind],
-            page: currentPage,
-            x: clamp(point.x - size.w / 2, 0, 1 - size.w),
-            y: clamp(point.y - size.h / 2, 0, 1 - size.h),
-            w: size.w,
-            h: size.h,
-            required: kind === "signature",
-        }
-        fields.push(field)
+    const previewInput = $derived.by(() => {
+        const key = session.key
+        if (!pdf || !key) return null
+        return previewRenderInput(
+            draftPreviewContract(pdf, { title: pdf.fileName, issuerPub33: key.pub33, locale: newContract.docLocale }),
+        )
+    })
+
+    function add(page: number, xPct: number, yPct: number) {
+        if (!pdf) return
+        const field = createDraftField(pdf.pages, {
+            type: typeOf[kind],
+            assignee: assignee === "issuer" ? Party.Issuer : Party.Counterparty,
+            page,
+            xPct,
+            yPct,
+        })
+        if (!field) return
+        updateDraft((d) => ({ ...d, fields: [...d.fields, field] }))
         selectedId = field.id
     }
 
+    function patch(id: string, p: Partial<Omit<DraftField, "id" | "type">>) {
+        updateDraft((d) => updateDraftField(d, id, p))
+    }
+
     function remove(id: string) {
-        fields = fields.filter((field) => field.id !== id)
+        updateDraft((d) => removeDraftField(d, id))
         if (selectedId === id) selectedId = null
     }
 
-    function select(field: SheetField) {
+    function select(field: DraftField) {
         selectedId = field.id
         currentPage = field.page
     }
 
-    /* ドラッグで移動と大きさの変更をする。座標は紙に対する割合で持つ */
-    function startDrag(event: PointerEvent, field: SheetField, mode: "move" | "resize") {
+    /* ドラッグで移動と大きさの変更をする。座標は紙に対する % で持つ */
+    function startDrag(event: PointerEvent, field: DraftField, mode: "move" | "resize") {
         if (event.button !== 0) return
         const sheet = (event.currentTarget as HTMLElement).closest(".paper-sheet")
         if (!sheet) return
         event.stopPropagation()
-        const rect = sheet.getBoundingClientRect()
-        const start = { x: event.clientX, y: event.clientY, fx: field.x, fy: field.y, fw: field.w, fh: field.h }
+        event.preventDefault()
+        const box = sheet.getBoundingClientRect()
+        const start = { x: event.clientX, y: event.clientY, rect: field.rect }
         selectedId = field.id
-        const target = fields.find((item) => item.id === field.id)
-        if (!target) return
 
         const move = (e: PointerEvent) => {
-            const dx = (e.clientX - start.x) / rect.width
-            const dy = (e.clientY - start.y) / rect.height
-            if (mode === "move") {
-                target.x = clamp(start.fx + dx, 0, 1 - target.w)
-                target.y = clamp(start.fy + dy, 0, 1 - target.h)
-            } else {
-                target.w = clamp(start.fw + dx, 0.03, 1 - target.x)
-                target.h = clamp(start.fh + dy, 0.02, 1 - target.y)
-            }
+            const dx = ((e.clientX - start.x) / box.width) * 100
+            const dy = ((e.clientY - start.y) / box.height) * 100
+            const r = start.rect
+            const rect: PercentRect =
+                mode === "move"
+                    ? { ...r, xPct: r.xPct + dx, yPct: r.yPct + dy }
+                    : { ...r, widthPct: r.widthPct + dx, heightPct: r.heightPct + dy }
+            patch(field.id, { rect })
         }
         const up = () => {
             window.removeEventListener("pointermove", move)
@@ -124,80 +129,80 @@
 
     /* 選択中の欄を矢印キーで動かす。Alt では大きさを変える。入力欄に文字を打っているときは邪魔しない */
     function onkeydown(event: KeyboardEvent) {
-        if (!selectedId) return
+        if (!selectedId || !pdf) return
         const tag = (event.target as HTMLElement | null)?.tagName
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
         const target = fields.find((item) => item.id === selectedId)
-        if (!target) return
-        const step = event.shiftKey ? 10 : 1
-        const dx = { ArrowLeft: -step, ArrowRight: step }[event.key] ?? 0
-        const dy = { ArrowUp: -step, ArrowDown: step }[event.key] ?? 0
-        if (!dx && !dy) {
-            if (event.key === "Escape") selectedId = null
+        const page = target ? pdf.pages[target.page - 1] : undefined
+        if (!target || !page) return
+        if (event.key === "Escape") {
+            selectedId = null
             return
         }
+        const { minWPct, minHPct } = minPercentForPage(page)
+        const rect = keyboardRect(target.rect, event.key, event.shiftKey, event.altKey, minWPct, minHPct)
+        if (!rect) return
         event.preventDefault()
-        if (event.altKey) {
-            target.w = clamp(target.w + dx / PAGE_W, 0.03, 1 - target.x)
-            target.h = clamp(target.h + dy / PAGE_H, 0.02, 1 - target.y)
-        } else {
-            target.x = clamp(target.x + dx / PAGE_W, 0, 1 - target.w)
-            target.y = clamp(target.y + dy / PAGE_H, 0, 1 - target.h)
-        }
+        patch(target.id, { rect })
     }
 
-    function setGeometry(field: SheetField, key: "x" | "y" | "w" | "h", raw: string) {
+    /* 位置と大きさを pt で受け取り、% に直す */
+    function setGeometry(field: DraftField, key: "xPct" | "yPct" | "widthPct" | "heightPct", raw: string) {
+        const page = pdf?.pages[field.page - 1]
         const value = Number(raw)
-        if (!Number.isFinite(value)) return
-        field[key] = value / (key === "x" || key === "w" ? PAGE_W : PAGE_H)
+        if (!page || !Number.isFinite(value)) return
+        const size = key === "xPct" || key === "widthPct" ? page.w_q / 10 : page.h_q / 10
+        patch(field.id, { rect: { ...field.rect, [key]: (value / size) * 100 } })
     }
 
-    const issuerCount = $derived(fields.filter((field) => field.assignee === "issuer").length)
-    const counterpartyCount = $derived(fields.length - issuerCount)
-    const hasSignature = (who: Assignee) =>
-        fields.some((field) => field.assignee === who && field.kind === "signature" && field.required)
-    const ruleIssuer = $derived(hasSignature("issuer"))
-    const ruleCounterparty = $derived(hasSignature("counterparty"))
+    function pt(field: DraftField, key: "xPct" | "yPct" | "widthPct" | "heightPct"): number {
+        const page = pdf?.pages[field.page - 1]
+        if (!page) return 0
+        const size = key === "xPct" || key === "widthPct" ? page.w_q / 10 : page.h_q / 10
+        return Math.round((field.rect[key] / 100) * size)
+    }
 
-    /* 署名欄の条件は「次へ進む条件」で見せるので、ここでは残りの問題だけを数える */
-    const problems = $derived.by(() => {
-        const list: string[] = []
-        if (fields.length > 500) list.push(f.problems.TOO_MANY_FIELDS)
-        const badRect = fields.some(
-            (field) =>
-                field.w * PAGE_W < 12 ||
-                field.h * PAGE_H < 8 ||
-                field.x < 0 ||
-                field.y < 0 ||
-                field.x + field.w > 1.0001 ||
-                field.y + field.h > 1.0001,
-        )
-        if (badRect) list.push(f.problems.BAD_RECT)
-        if (fields.some((field) => [...field.label].length > 100)) list.push(f.problems.LABEL)
-        return list
-    })
-    const badIds = $derived(
-        new Set(fields.filter((field) => field.x + field.w > 1.0001 || field.y + field.h > 1.0001).map((field) => field.id)),
+    const counts = $derived(fieldCounts(fields))
+    const problemCodes = $derived(fieldsProblems(draft))
+    const ruleIssuer = $derived(!problemCodes.includes("NO_ISSUER_SIGNATURE"))
+    const ruleCounterparty = $derived(!problemCodes.includes("NO_COUNTERPARTY_SIGNATURE"))
+    /* 署名欄の条件は「次へ進む条件」で見せるので、ここでは残りの問題だけを出す */
+    const problems = $derived(
+        problemCodes
+            .filter((code) => code !== "NO_ISSUER_SIGNATURE" && code !== "NO_COUNTERPARTY_SIGNATURE")
+            .map((code) => f.problems[code]),
     )
+    const badIds = $derived(new Set(fields.filter((field) => pdf && draftFieldRectQ(pdf.pages, field) === null).map((x) => x.id)))
 
-    $effect(() => {
-        canNext = ruleIssuer && ruleCounterparty && problems.length === 0
-        blocker = !ruleIssuer
-            ? f.problems.NO_ISSUER_SIGNATURE
-            : !ruleCounterparty
-              ? f.problems.NO_COUNTERPARTY_SIGNATURE
-              : (problems[0] ?? null)
-    })
-
-    const fontOptions = ["auto", "8", "9", "10", "11", "12", "14", "16"]
+    function sheetData(field: DraftField): SheetFieldData {
+        return { kind: kindOf(field.type), assignee: assigneeOf(field.assignee), label: fieldName(field), required: field.required }
+    }
 </script>
 
 <svelte:window {onkeydown} />
 
-{#snippet fieldView(field: SheetField)}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="relative size-full touch-none cursor-move" onpointerdown={(event) => startDrag(event, field, "move")}>
-        <SheetFieldView {field} selected={selectedId === field.id} />
+{#snippet overlay(page: number)}
+    {#each fields.filter((field) => field.page === page) as field (field.id)}
+        <div
+            class="absolute"
+            style:left="{field.rect.xPct}%"
+            style:top="{field.rect.yPct}%"
+            style:width="{field.rect.widthPct}%"
+            style:height="{field.rect.heightPct}%"
+        >
+            {@render fieldView(field)}
+        </div>
+    {/each}
+{/snippet}
+
+{#snippet fieldView(field: DraftField)}
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+    <div
+        class="relative size-full touch-none cursor-move"
+        onpointerdown={(event) => startDrag(event, field, "move")}
+        onclick={(event) => event.stopPropagation()}
+    >
+        <SheetFieldView field={sheetData(field)} selected={selectedId === field.id} />
         {#if badIds.has(field.id)}
             <span class="pointer-events-none absolute inset-0 rounded-[2px] ring-1 ring-danger"></span>
         {/if}
@@ -205,7 +210,7 @@
             <span
                 class="absolute -right-1.5 -bottom-1.5 size-3 cursor-nwse-resize rounded-[1px] border border-sheet bg-sheet-ink"
                 onpointerdown={(event) => startDrag(event, field, "resize")}
-                aria-label={i18n.t.fields.resize(field.label)}
+                aria-label={i18n.t.fields.resize(fieldName(field))}
                 role="presentation"
             ></span>
         {/if}
@@ -214,20 +219,9 @@
 
 <div class="grid gap-8">
     <section class="min-w-0 space-y-3">
-        <div class="rounded-lg bg-sunken p-3 sm:p-8">
-            <div class="mx-auto max-w-[560px]">
-                <PaperSheet
-                    page={currentPage}
-                    title={sampleDocument.title}
-                    {fields}
-                    {selectedId}
-                    onplace={add}
-                    onselect={select}
-                    field={fieldView}
-                />
-            </div>
-        </div>
-        <PagePager bind:page={currentPage} total={sampleDocument.pages} />
+        {#if pdf && previewInput}
+            <DraftPreview {pdf} input={previewInput} bind:page={currentPage} {overlay} onplace={add} />
+        {/if}
     </section>
 
     <aside class="space-y-5">
@@ -239,7 +233,7 @@
                     bind:value={kind}
                     label={f.typeLabel}
                     size="sm"
-                    options={(["signature", "text", "date"] as const).map((value) => ({
+                    options={(["signature", "stamp", "text", "date"] as const).map((value) => ({
                         value,
                         label: i18n.t.fieldType[value],
                     }))}
@@ -261,7 +255,7 @@
                 variant="secondary"
                 size="sm"
                 class="h-auto! w-full justify-start py-2 text-left whitespace-normal!"
-                onclick={() => add({ x: 0.5, y: 0.5 })}
+                onclick={() => add(currentPage, 50, 50)}
             >
                 <Plus class="size-4 shrink-0" />{f.addHere(i18n.t.fieldType[kind], assigneeName(assignee))}
             </Button>
@@ -283,32 +277,49 @@
                         </button>
                     </div>
                     <p class="text-[13px] text-ink-2">
-                        <span class={field.assignee === "issuer" ? "text-accent" : "text-note"}>{assigneeName(field.assignee)}</span>
+                        <span class={field.assignee === Party.Issuer ? "text-accent" : "text-note"}
+                            >{assigneeName(assigneeOf(field.assignee))}</span
+                        >
                         <span class="text-ink-3">·</span>
-                        {i18n.t.fieldType[field.kind]}
+                        {i18n.t.fieldType[kindOf(field.type)]}
                         <span class="text-ink-3">·</span>
-                        <span class="font-mono text-[12px]">{i18n.t.pdf.page(field.page, sampleDocument.pages)}</span>
+                        <span class="font-mono text-[12px]">{i18n.t.pdf.page(field.page, pdf?.pages.length ?? 1)}</span>
                     </p>
-                    <Checkbox label={f.required} bind:checked={field.required} />
+                    <Segmented
+                        size="sm"
+                        label={f.assigneeLabel}
+                        bind:value={
+                            () => assigneeOf(field.assignee),
+                            (v) => patch(field.id, { assignee: v === "issuer" ? Party.Issuer : Party.Counterparty })
+                        }
+                        options={[
+                            { value: "issuer", label: i18n.t.assignee.self },
+                            { value: "counterparty", label: i18n.t.assignee.other },
+                        ]}
+                    />
+                    <Checkbox
+                        label={f.required}
+                        bind:checked={() => field.required, (v) => patch(field.id, { required: v })}
+                    />
                     <Field label={f.label} for="field-label">
                         <input
                             id="field-label"
                             class={inputClass}
-                            bind:value={field.label}
+                            value={field.label}
+                            oninput={(event) => patch(field.id, { label: event.currentTarget.value })}
                             placeholder={f.labelPlaceholder}
-                            maxlength="120"
                         />
                     </Field>
-                    {#if field.kind === "text" || field.kind === "date"}
+                    {#if field.type === FieldType.Text || field.type === FieldType.Date}
                         <Field label={f.fontSize} for="field-font">
                             <select
                                 id="field-font"
                                 class={inputClass}
-                                value={fontSizes[field.id] ?? "auto"}
-                                onchange={(event) => (fontSizes[field.id] = event.currentTarget.value)}
+                                value={String(field.fontSize_qq)}
+                                onchange={(event) => patch(field.id, { fontSize_qq: Number(event.currentTarget.value) })}
                             >
-                                {#each fontOptions as option (option)}
-                                    <option value={option}>{option === "auto" ? f.fontAuto : f.fontPt(option)}</option>
+                                {#each FONT_SIZE_CHOICES_QQ as qq (qq)}
+                                    <option value={String(qq)}>{qq === 0 ? f.fontAuto : f.fontPt(qq / 4)}</option>
                                 {/each}
                             </select>
                         </Field>
@@ -316,14 +327,14 @@
                     <fieldset class="space-y-1.5">
                         <legend class="text-[13px] font-medium">{f.geometry}</legend>
                         <div class="grid grid-cols-4 gap-2">
-                            {#each [["x", f.geoLeft, PAGE_W], ["y", f.geoTop, PAGE_H], ["w", f.geoWidth, PAGE_W], ["h", f.geoHeight, PAGE_H]] as const as [key, name, scale] (key)}
+                            {#each [["xPct", f.geoLeft], ["yPct", f.geoTop], ["widthPct", f.geoWidth], ["heightPct", f.geoHeight]] as const as [key, name] (key)}
                                 <label class="space-y-1">
                                     <span class="block text-[11.5px] text-ink-3">{name}</span>
                                     <input
                                         type="number"
                                         inputmode="numeric"
                                         class="{inputClass} h-9 px-2 font-mono text-[13px]"
-                                        value={Math.round(field[key] * scale)}
+                                        value={pt(field, key)}
                                         onchange={(event) => setGeometry(field, key, event.currentTarget.value)}
                                     />
                                 </label>
@@ -341,7 +352,7 @@
         <section class="space-y-2">
             <div class="flex items-baseline justify-between gap-2">
                 <h2 class="text-[14px] font-semibold">{f.listTitle}</h2>
-                <p class="font-mono text-[12px] text-ink-3">{f.counts(issuerCount, counterpartyCount)}</p>
+                <p class="font-mono text-[12px] text-ink-3">{f.counts(counts.issuer, counts.counterparty)}</p>
             </div>
             {#if fields.length > 0}
                 <ul class="divide-y divide-rule overflow-hidden rounded-md border border-rule bg-surface">
@@ -350,7 +361,7 @@
                             <button
                                 type="button"
                                 onclick={() => select(field)}
-                                aria-label={i18n.t.fields.select(field.label)}
+                                aria-label={i18n.t.fields.select(fieldName(field))}
                                 aria-pressed={selectedId === field.id}
                                 class="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-sunken {selectedId ===
                                 field.id
@@ -358,11 +369,11 @@
                                     : ''}"
                             >
                                 <span
-                                    class="size-2.5 shrink-0 rounded-full {field.assignee === 'issuer' ? 'bg-accent' : 'bg-note'}"
+                                    class="size-2.5 shrink-0 rounded-full {field.assignee === Party.Issuer ? 'bg-accent' : 'bg-note'}"
                                     aria-hidden="true"
                                 ></span>
-                                <span class="min-w-0 flex-1 truncate text-[13px]">{field.label}</span>
-                                <span class="text-[11.5px] text-ink-3">{i18n.t.fieldType[field.kind]}</span>
+                                <span class="min-w-0 flex-1 truncate text-[13px]">{fieldName(field)}</span>
+                                <span class="text-[11.5px] text-ink-3">{i18n.t.fieldType[kindOf(field.type)]}</span>
                                 <span class="w-6 text-right font-mono text-[11px] text-ink-3">p{field.page}</span>
                                 <span class="w-8 text-right text-[11px] {field.required ? 'text-ink-2' : 'text-ink-3'}"
                                     >{field.required ? i18n.t.fields.required : i18n.t.fields.optional}</span

@@ -1,51 +1,63 @@
 <script lang="ts">
     /*
      * 契約の状態カード。状態、確定度、自分の役割を並べる。
-     * 状態の意味はバッジが伝えるので、説明の文は置かない。
+     * 状態の意味はバッジが伝えるので、説明の文は置かない。表示の確からしさに関わる警告だけを 1 行ずつ出す
      */
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
     import RefreshCw from "@lucide/svelte/icons/refresh-cw"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
-    import StatusBadge from "#lib/components/doc/StatusBadge.svelte"
+    import type { StatusReport } from "@printhash/bsc"
+    import { statusTone } from "#lib/components/doc/status.js"
     import Badge from "#lib/components/ui/Badge.svelte"
     import { cardClass, textActionClass } from "#lib/components/ui/styles.js"
+    import { roleLabel, statusHeadline } from "#lib/contract/status.js"
+    import { formatTimeMs } from "#lib/format.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { finalityOf, type Scenario } from "./mock.js"
 
     let {
-        scenario,
+        report,
         refreshFailed = false,
         updating = false,
-        checkedAt,
+        checkedAtMs,
         onrefresh,
     }: {
-        scenario: Scenario
+        report: StatusReport
         refreshFailed?: boolean
         updating?: boolean
-        checkedAt: string
+        checkedAtMs: number | null
         onrefresh?: () => void
     } = $props()
 
     const t = $derived(i18n.t)
-    const finality = $derived(finalityOf(scenario))
+    const tx2 = $derived(report.tx2)
+    const finality = $derived(report.tx2Finality)
     const finalityTone = $derived(finality === "final" ? "ok" : finality === "1conf" ? "info" : "neutral")
-    const checkedTime = $derived(
-        new Intl.DateTimeFormat(i18n.tag, {
-            timeStyle: "medium",
-            timeZone: "Asia/Tokyo",
-        }).format(new Date(checkedAt)),
-    )
+    /* 表示の確からしさに関わる警告。WoC に切り替えたことはヘッダーの帯が伝える */
+    const warnings = $derived(report.warnings.filter((w) => w.code !== "WOC_FALLBACK"))
 </script>
 
-<section class="{cardClass} relative overflow-hidden" aria-label={t.status.labels[scenario.status]}>
+<section class="{cardClass} relative overflow-hidden" aria-label={t.status.labels[report.status]}>
     <div class="space-y-4 p-5">
-        <StatusBadge status={scenario.status} class="text-[13px]" />
-        <p class="text-[13.5px] text-ink-2">{t.contractPage.youAre(t.status.role[scenario.role])}</p>
-        {#if scenario.response || scenario.status !== "PENDING"}
+        <Badge tone={statusTone[report.status]} dot class="text-[13px]">{statusHeadline(t, report)}</Badge>
+        {#if report.role !== null}
+            <p class="text-[13.5px] text-ink-2">{t.contractPage.youAre(roleLabel(t, report.role))}</p>
+        {/if}
+        {#if tx2 && finality}
             <div class="flex flex-wrap items-center gap-2">
                 <Badge tone={finalityTone}>{t.status.finality[finality]}</Badge>
-                <span class="font-mono text-[12px] text-ink-3">{t.status.confirmations(scenario.confirmations)}</span>
+                {#if tx2.confirmations !== null}
+                    <span class="font-mono text-[12px] text-ink-3">{t.status.confirmations(tx2.confirmations)}</span>
+                {/if}
             </div>
+        {/if}
+        {#if warnings.length > 0}
+            <ul class="space-y-1.5">
+                {#each warnings as warning (warning.code)}
+                    <li class="flex gap-2 text-[12.5px] text-ink">
+                        <TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-warn" />{t.status.warnings[warning.code]}
+                    </li>
+                {/each}
+            </ul>
         {/if}
     </div>
 
@@ -53,8 +65,8 @@
         <span class="text-[12px] text-ink-3" aria-live="polite">
             {#if updating}
                 <span class="inline-flex items-center gap-1.5"><LoaderCircle class="size-3.5 animate-spin" />{t.contractPage.updating}</span>
-            {:else}
-                {t.contractPage.lastChecked(checkedTime)}
+            {:else if checkedAtMs !== null}
+                {t.contractPage.lastChecked(formatTimeMs(checkedAtMs, i18n.tag))}
             {/if}
         </span>
         <button type="button" class={textActionClass} onclick={onrefresh} disabled={updating}>
@@ -67,4 +79,3 @@
         </p>
     {/if}
 </section>
-

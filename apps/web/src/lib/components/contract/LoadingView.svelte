@@ -1,7 +1,7 @@
 <script lang="ts">
     /*
-     * 契約を開いている間の段階表示。終わった段にチェックを付けて縦に並べ、経過秒数を添える。
-     * モックなので、段を一定の間隔で進めて最後の描画の段で止める。
+     * 契約を開いている間の段階表示（SPEC §8.3）。終わった段にチェックを付けて縦に並べ、経過秒数を添える。
+     * 取得、復号、検証は判定から、フォントと描画は PDF を作る段から受け取る
      */
     import Check from "@lucide/svelte/icons/check"
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
@@ -10,26 +10,28 @@
     import { cardClass, pageTitleClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
 
-    let { txid, propagating = false }: { txid: string; propagating?: boolean } = $props()
+    export type LoadingStage = "fetch" | "decrypt" | "verify" | "font" | "render"
+
+    let { txid, stage, propagating = false }: { txid: string; stage: LoadingStage; propagating?: boolean } = $props()
 
     const t = $derived(i18n.t)
-    const order = ["fetch", "decrypt", "verify", "font", "render"] as const
+    const order: LoadingStage[] = ["fetch", "decrypt", "verify", "font", "render"]
+    const current = $derived(order.indexOf(stage))
 
     let elapsed = $state(0)
-    /* 各段が終わった時点の経過時間。まだ終わっていない段は undefined */
+    /* 各段が終わった時点の経過時間 */
     let doneAt = $state<number[]>([])
+    const started = performance.now()
 
     $effect(() => {
-        // 伝播待ちのあいだは取得の段から進めない。ここで読むので切り替えると最初からやり直す
-        const limit = propagating ? 0 : order.length - 1
-        const started = performance.now()
-        elapsed = 0
-        doneAt = []
-        const timer = setInterval(() => {
-            elapsed = (performance.now() - started) / 1000
-            if (doneAt.length < limit && elapsed > (doneAt.length + 1) * 1.3) doneAt = [...doneAt, elapsed]
-        }, 100)
+        const timer = setInterval(() => (elapsed = (performance.now() - started) / 1000), 100)
         return () => clearInterval(timer)
+    })
+
+    $effect(() => {
+        const index = current
+        const now = (performance.now() - started) / 1000
+        if (doneAt.length < index) doneAt = [...doneAt, ...Array(index - doneAt.length).fill(now)]
     })
 
     const seconds = (value: number) => t.common.seconds(value)
@@ -46,21 +48,21 @@
             </p>
         {/if}
         <ol class="space-y-1" aria-live="polite">
-            {#each order as stage, index (stage)}
-                {@const finishedAt = doneAt[index]}
-                {@const active = index === doneAt.length}
+            {#each order as name, index (name)}
+                {@const finishedAt = index < current ? doneAt[index] : undefined}
+                {@const active = index === current}
                 <li
                     class="flex items-center gap-3 rounded-md px-2 py-2 {active ? 'bg-hover' : ''}"
                     aria-current={active ? "step" : undefined}
                 >
                     <span
-                        class="grid size-6 shrink-0 place-items-center rounded-full border {finishedAt !== undefined
+                        class="grid size-6 shrink-0 place-items-center rounded-full border {index < current
                             ? 'border-transparent text-ink-3'
                             : active
                               ? 'border-ink text-ink'
                               : 'border-rule-strong text-ink-3'}"
                     >
-                        {#if finishedAt !== undefined}
+                        {#if index < current}
                             <Check class="size-3.5" />
                         {:else if active}
                             <LoaderCircle class="size-3.5 animate-spin" />
@@ -68,9 +70,7 @@
                             <span class="font-mono text-[10.5px]">{index + 1}</span>
                         {/if}
                     </span>
-                    <span class="flex-1 text-[14px] {finishedAt === undefined && !active ? 'text-ink-3' : 'text-ink'}"
-                        >{t.pdf.stages[stage]}</span
-                    >
+                    <span class="flex-1 text-[14px] {index > current ? 'text-ink-3' : 'text-ink'}">{t.pdf.stages[name]}</span>
                     <span class="font-mono text-[12px] text-ink-3 tabular-nums">
                         {#if finishedAt !== undefined}
                             {seconds(finishedAt - (doneAt[index - 1] ?? 0))}

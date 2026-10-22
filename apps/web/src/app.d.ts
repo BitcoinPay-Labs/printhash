@@ -8,6 +8,10 @@ declare global {
         // interface PageState {}
         // interface Platform {}
     }
+    interface ImportMetaEnv {
+        /* ビルド時のネットワーク。mock（既定）か test */
+        readonly PUBLIC_PRINTHASH_NETWORK?: string
+    }
 }
 
 export {}

@@ -1,84 +1,16 @@
 <script lang="ts">
-    import CloudOff from "@lucide/svelte/icons/cloud-off"
+    /*
+     * ダッシュボード（SPEC §8.1）。この鍵の暗号化した一覧（§8.5）、アドレスで開く、手で押す一括更新、.bsc を開く
+     */
     import Plus from "@lucide/svelte/icons/plus"
-    import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
-    import { page } from "$app/state"
-    import BscCard from "#lib/components/dashboard/BscCard.svelte"
-    import ContractLedger from "#lib/components/dashboard/ContractLedger.svelte"
-    import {
-        type BscView,
-        bscFileName,
-        type DashboardState,
-        type RefreshView,
-        warningByState,
-    } from "#lib/components/dashboard/mock.js"
-    import OpenByAddress from "#lib/components/dashboard/OpenByAddress.svelte"
-    import StatePicker from "#lib/components/dev/StatePicker.svelte"
     import RequireKey from "#lib/components/key/RequireKey.svelte"
     import Button from "#lib/components/ui/Button.svelte"
-    import Notice from "#lib/components/ui/Notice.svelte"
     import { pageTitleClass } from "#lib/components/ui/styles.js"
-    import { i18n, type StateGroup } from "#lib/i18n.svelte.js"
-    import { contracts } from "#lib/mock/data.js"
-
-    const states: { value: DashboardState; group: StateGroup }[] = [
-        { value: "normal", group: "list" },
-        { value: "empty", group: "list" },
-        { value: "refreshing", group: "list" },
-        { value: "refresh-done", group: "list" },
-        { value: "warn-unreadable", group: "listWarnings" },
-        { value: "warn-invalid-entries", group: "listWarnings" },
-        { value: "warn-storage", group: "listWarnings" },
-        { value: "warn-quota-trimmed", group: "listWarnings" },
-        { value: "warn-quota", group: "listWarnings" },
-        { value: "warn-session-ended", group: "listWarnings" },
-        { value: "bsc-opening", group: "bsc" },
-        { value: "bsc-confirmed", group: "bsc" },
-        { value: "bsc-mismatch", group: "bsc" },
-        { value: "bsc-too-large", group: "bsc" },
-        { value: "relay-down", group: "relay" },
-        { value: "woc-fallback", group: "relay" },
-    ]
+    import { i18n } from "#lib/i18n.svelte.js"
+    import { relay } from "#lib/relay.svelte.js"
+    import Dashboard from "./Dashboard.svelte"
 
     const d = $derived(i18n.t.dashboard)
-    const r = $derived(i18n.t.relay)
-    const current = $derived((page.url.searchParams.get("state") ?? "normal") as DashboardState)
-
-    /* 鍵を復号できなかったときは一覧を空として扱う。現行サイトの振る舞いに合わせる */
-    const startsEmpty = $derived(current === "empty" || current === "warn-unreadable")
-    const warning = $derived(warningByState[current])
-    const relayDown = $derived(current === "relay-down")
-    const wocFallback = $derived(current === "woc-fallback")
-    const canWrite = $derived(!relayDown && !wocFallback)
-
-    let items = $state(contracts)
-    let refresh = $state<RefreshView>({ kind: "idle" })
-    let bsc = $state<BscView>({ kind: "idle" })
-
-    /* 状態を切り替えたら、手で触って変わった表示もその状態の初期値に戻す */
-    $effect(() => {
-        items = startsEmpty ? [] : [...contracts]
-        refresh =
-            current === "refreshing"
-                ? { kind: "running", done: 2 }
-                : current === "refresh-done"
-                  ? { kind: "done" }
-                  : { kind: "idle" }
-        bsc =
-            current === "bsc-opening"
-                ? { kind: "opening", fileName: bscFileName }
-                : current === "bsc-confirmed"
-                  ? { kind: "confirmed", fileName: bscFileName }
-                  : current === "bsc-mismatch"
-                    ? { kind: "mismatch", fileName: bscFileName }
-                    : current === "bsc-too-large"
-                      ? { kind: "tooLarge" }
-                      : { kind: "idle" }
-    })
-
-    function forget(txid: string) {
-        items = items.filter((item) => item.txid !== txid)
-    }
 </script>
 
 <svelte:head>
@@ -90,40 +22,12 @@
         <header class="dash-rule flex flex-col gap-4 border-b pb-8 sm:flex-row sm:items-end sm:justify-between">
             <h1 class={pageTitleClass}>{d.title}</h1>
             <div class="shrink-0">
-                {#if canWrite}
-                    <Button href="/new" variant="primary"><Plus class="size-4" />{i18n.t.newContract.upload.choose}</Button>
-                {:else}
-                    <!-- リレーが使えない間は作成できないので、押せないことと理由を並べて見せる -->
-                    <Button variant="primary" disabled>
-                        <Plus class="size-4" />{i18n.t.newContract.upload.choose}
-                    </Button>
-                {/if}
+                <!-- リレーが使えない間は作成できないので、押せない形で見せる。理由はヘッダーの下の帯に出る -->
+                <Button href={relay.writesEnabled ? "/new" : undefined} variant="primary" disabled={!relay.writesEnabled}>
+                    <Plus class="size-4" />{i18n.t.newContract.upload.choose}
+                </Button>
             </div>
         </header>
-
-        {#if relayDown || wocFallback || warning}
-            <div class="mt-6 space-y-3">
-                {#if relayDown}
-                    <Notice tone="danger" icon={CloudOff} title={r.unreachable} />
-                {:else if wocFallback}
-                    <Notice tone="warn" icon={CloudOff} title={r.wocFallback} />
-                {/if}
-                {#if warning}
-                    <Notice tone={warning === "UNREADABLE" ? "danger" : "warn"} icon={TriangleAlert}>
-                        {d.indexWarnings[warning]}
-                    </Notice>
-                {/if}
-            </div>
-        {/if}
-
-        <div class="mt-8 space-y-4">
-            <ContractLedger {items} bind:refresh canCreate={canWrite} onforget={forget} />
-            <aside class="space-y-4">
-                <OpenByAddress />
-                <BscCard bind:view={bsc} />
-            </aside>
-        </div>
+        <Dashboard />
     </div>
 </RequireKey>
-
-<StatePicker {states} labels={i18n.t.dev.dashboard} title={i18n.t.dev.pages.dashboard} />

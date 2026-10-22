@@ -3,13 +3,16 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "predev": "printhash-pdf-copy-assets static",
         "dev": "vite dev",
+        "prebuild": "printhash-pdf-copy-assets static",
         "build": "vite build",
         "preview": "vite preview",
         "prepare": "svelte-kit sync || echo ''",
         "check:types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "deploy": "vite build && wrangler deploy",
-        "deploy:check": "vite build && wrangler deploy --dry-run"
+        "deploy:check": "vite build && wrangler deploy --dry-run",
+        "test": "vitest run"
     },
     "devDependencies": {
         "@lucide/svelte": "^1.57.0",
@@ -18,11 +21,13 @@
         "@sveltejs/kit": "^3.0.0",
         "@sveltejs/vite-plugin-svelte": "^7.2.0",
         "@tailwindcss/vite": "^4.3.0",
+        "@types/node": "^26.6.5",
         "svelte": "^5.57.1",
         "svelte-check": "^4.6.0",
         "tailwindcss": "^4.3.0",
         "typescript": "^6.0.3",
         "vite": "^8.3.0",
+        "vitest": "^5.0.5",
         "wrangler": "^4.151.0"
     },
     "imports": {
@@ -30,6 +35,8 @@
         "#lib/*": "./src/lib/*"
     },
     "dependencies": {
-        "@fontsource/jetbrains-mono": "^5.3.0"
+        "@fontsource/jetbrains-mono": "^5.3.0",
+        "@printhash/bsc": "workspace:*",
+        "@printhash/pdf": "workspace:*"
     }
 }

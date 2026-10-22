@@ -12,7 +12,7 @@
     import Field from "#lib/components/ui/Field.svelte"
     import { inputClass } from "#lib/components/ui/styles.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import type { DialogKind } from "./mock.js"
+    import type { DialogKind } from "#lib/contract/ui-types.js"
 
     let {
         kind,
@@ -79,7 +79,7 @@
                     <textarea
                         id="{id}-reason"
                         rows="3"
-                        maxlength="200"
+                        maxlength="500"
                         class="{inputClass} h-auto py-2 leading-relaxed"
                         bind:value={reason}
                     ></textarea>

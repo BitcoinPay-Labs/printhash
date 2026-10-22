@@ -1,104 +1,65 @@
 <script lang="ts">
     /*
-     * ステップ 2。契約の相手の公開鍵、表示名、期限、証明ページの言語を決める。
-     * 公開鍵が正しくても別人のものかもしれないので、指紋を大きく出して別の経路での照合を促す。
+     * ステップ 2。契約の相手の公開鍵、表示名、期限、証明ページの言語を決める（SPEC §8.2、§1.3）。
+     * 公開鍵が正しくても別人のものかもしれないので、指紋を大きく出して別の経路での照合を促す
      */
     import CalendarClock from "@lucide/svelte/icons/calendar-clock"
     import Fingerprint from "@lucide/svelte/icons/fingerprint"
+    import Info from "@lucide/svelte/icons/info"
     import ShieldAlert from "@lucide/svelte/icons/shield-alert"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
-    import { untrack } from "svelte"
+    import { fp, fpLong, Locale as DocLocale, NAME_MAX_CHARS, parseCounterpartyPub } from "@printhash/bsc"
     import Field from "#lib/components/ui/Field.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import Segmented from "#lib/components/ui/Segmented.svelte"
     import { inputClass, sectionTitleClass } from "#lib/components/ui/styles.js"
+    import { localDateValue } from "#lib/contract/fill-input.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { counterpartyKey, myKey, sampleDocument } from "#lib/mock/data.js"
-    import { localIsoDate } from "./mock.js"
+    import { checkExpiry, checkMetaText, expiryFromDate } from "#lib/new/draft.js"
+    import { updateDraft } from "#lib/new/draft-store.js"
+    import { newContract } from "#lib/new/state.svelte.js"
+    import { session } from "#lib/session.svelte.js"
 
-    let {
-        view,
-        canNext = $bindable(false),
-        blocker = $bindable<string | null>(null),
-    }: { view: string; canNext?: boolean; blocker?: string | null } = $props()
+    let { nowSec }: { nowSec: number } = $props()
 
-    const initial = untrack(() => view)
     const p = $derived(i18n.t.newContract.party)
+    const draft = $derived(newContract.draft)
+    let touched = $state(false)
 
-    const presetPub: Record<string, string> = {
-        filled: counterpartyKey.pub,
-        expirySoon: counterpartyKey.pub,
-        expiryPast: counterpartyKey.pub,
-        address: "mzBc4XEFSdzCDcTxAgf6EZXgsZWpztRhef",
-        wif: myKey.wif,
-        self: myKey.pub,
-        invalid: "04e1b9d4c7a26f08e5d3b1a9c74f2e6d",
-    }
-    let pub = $state(presetPub[initial] ?? "")
-    let touched = $state(initial !== "empty")
-    let issuerName = $state(initial === "empty" ? "" : sampleDocument.issuerName)
-    let counterpartyName = $state(initial === "empty" ? "" : sampleDocument.counterpartyName)
-    let expiryMode = $state<"none" | "date">(initial === "expirySoon" || initial === "expiryPast" || initial === "filled" ? "date" : "none")
-    let expiry = $state(
-        initial === "expirySoon" ? localIsoDate(0) : initial === "expiryPast" ? localIsoDate(-3) : localIsoDate(14),
+    const parsed = $derived(parseCounterpartyPub(draft.counterpartyInput, session.key?.pub33))
+    const pubError = $derived(
+        parsed.ok || (!touched && parsed.error.code === "EMPTY") ? null : i18n.t.pubErrors[parsed.error.code],
     )
-    let locale = $state<"ja" | "en">("ja")
+    const isWif = $derived(!parsed.ok && parsed.error.code === "WIF")
+    const fpLongText = $derived(parsed.ok ? fpLong(parsed.value.pub33).toUpperCase() : "")
+    const fpGroups = $derived(fpLongText.match(/.{1,4}/g) ?? [])
+    const prefilled = $derived(
+        newContract.state.prefillTo !== null && newContract.state.prefillTo === draft.counterpartyInput.trim(),
+    )
 
-    /* 形だけで見分ける。本物は曲線上の点かどうかまで確かめる */
-    const pubError = $derived.by(() => {
-        const value = pub.trim()
-        const errors = i18n.t.pubErrors
-        if (!value) return touched ? errors.EMPTY : null
-        if (value === myKey.pub) return errors.SELF
-        if (/^[mn1][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) return errors.ADDRESS
-        if (/^[cKL95][1-9A-HJ-NP-Za-km-z]{50,52}$/.test(value)) return errors.WIF
-        if (!/^0[23][0-9a-fA-F]{64}$/.test(value)) return errors.NOT_COMPRESSED_PUBKEY
-        return null
-    })
-    const pubOk = $derived(!pubError && pub.trim().length > 0)
-
-    /* 指紋のモック。本物は公開鍵のハッシュから作る */
-    const fpLong = $derived.by(() => {
-        const value = pub.trim()
-        if (value === counterpartyKey.pub) return counterpartyKey.fpLong
-        return (value.slice(2, 34).toUpperCase().match(/.{1,4}/g) ?? []).join(" ")
-    })
-    const fpShort = $derived(fpLong.split(" ").slice(0, 2).join("·"))
-
-    const expiryState = $derived.by(() => {
-        if (expiryMode === "none") return { problem: null, soon: false }
-        const problems = p.expiryProblems
-        if (!expiry) return { problem: problems.MISSING, soon: false }
-        const end = new Date(`${expiry}T23:59:59`)
-        if (Number.isNaN(end.getTime())) return { problem: problems.INVALID, soon: false }
-        const remaining = end.getTime() - Date.now()
-        if (remaining <= 0) return { problem: problems.PAST, soon: false }
-        return { problem: null, soon: remaining < 24 * 60 * 60 * 1000 }
-    })
-
-    const expiryLabel = $derived.by(() => {
-        if (!expiry) return ""
-        const date = new Date(`${expiry}T00:00:00`)
-        if (Number.isNaN(date.getTime())) return expiry
-        return date.toLocaleDateString(i18n.tag, {
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            weekday: "short",
-        })
-    })
-
-    $effect(() => {
-        canNext = pubOk && !expiryState.problem
-        blocker = null
-    })
+    const expiryProblem = $derived(checkExpiry(draft.expiry, nowSec))
+    const expiryEnd = $derived(draft.expiry.kind === "date" ? expiryFromDate(draft.expiry.date) : null)
+    const expirySoon = $derived(expiryEnd !== null && expiryProblem === null && expiryEnd - nowSec < 24 * 60 * 60)
+    const expiryLabel = $derived(
+        expiryEnd === null
+            ? ""
+            : new Date(expiryEnd * 1000).toLocaleDateString(i18n.tag, {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  weekday: "short",
+              }),
+    )
+    const issuerNameProblem = $derived(checkMetaText(draft.issuerName, 0, NAME_MAX_CHARS))
+    const counterpartyNameProblem = $derived(checkMetaText(draft.counterpartyName, 0, NAME_MAX_CHARS))
+    const locale = $derived(newContract.docLocale === DocLocale.Ja ? "ja" : "en")
 </script>
 
 <div>
     <div class="min-w-0 space-y-8">
         <!-- 公開鍵 -->
         <section class="space-y-4">
-            <Field label={p.pubLabel} for="party-pub" error={pubError === i18n.t.pubErrors.WIF ? null : pubError}>
+            <Field label={p.pubLabel} for="party-pub" error={isWif ? null : pubError}>
                 <textarea
                     id="party-pub"
                     rows="2"
@@ -106,24 +67,31 @@
                     autocomplete="off"
                     class="{inputClass} h-auto resize-none py-2.5 font-mono text-[13.5px] leading-relaxed break-all"
                     placeholder={p.pubPlaceholder}
-                    bind:value={pub}
+                    value={draft.counterpartyInput}
+                    oninput={(event) => {
+                        const value = event.currentTarget.value
+                        updateDraft((d) => ({ ...d, counterpartyInput: value }))
+                    }}
                     onblur={() => (touched = true)}
                     aria-invalid={pubError ? "true" : undefined}
                 ></textarea>
             </Field>
-            {#if pubError === i18n.t.pubErrors.WIF}
+            {#if isWif}
                 <Notice tone="danger" icon={ShieldAlert}>{i18n.t.pubErrors.WIF}</Notice>
             {/if}
+            {#if prefilled}
+                <p class="flex items-center gap-2 text-[12.5px] text-ink-3"><Info class="size-3.5" />{p.prefilled}</p>
+            {/if}
 
-            {#if pubOk}
+            {#if parsed.ok}
                 <!-- 指紋は声に出して読み合わせやすいよう、4 文字ずつ大きく並べる -->
                 <div class="rounded-lg border border-note/25 bg-note-soft p-5">
                     <p class="flex items-center gap-2 text-[13px] font-semibold text-note">
                         <Fingerprint class="size-4" />{p.fpTitle}
                     </p>
-                    <p class="mt-3 font-mono text-[12px] tracking-[0.12em] text-ink-3">fp {fpShort}</p>
-                    <div class="mt-1 grid grid-cols-4 gap-x-3 gap-y-1.5 sm:gap-x-5">
-                        {#each fpLong.split(" ") as group, index (index)}
+                    <p class="mt-3 font-mono text-[12px] tracking-[0.12em] text-ink-3">fp {fp(parsed.value.pub33).toUpperCase()}</p>
+                    <div class="mt-1 grid grid-cols-5 gap-x-3 gap-y-1.5 sm:gap-x-5">
+                        {#each fpGroups as group, index (index)}
                             <span
                                 class="hash text-center text-[19px] font-semibold tracking-[0.08em] sm:text-[24px] {index % 2 === 1
                                     ? 'text-ink-2'
@@ -142,11 +110,35 @@
         <section class="space-y-4 border-t border-rule pt-6">
             <h2 class={sectionTitleClass}>{p.namesTitle}</h2>
             <div class="grid gap-4 sm:grid-cols-2">
-                <Field label={p.issuerNameLabel} for="party-issuer">
-                    <input id="party-issuer" class={inputClass} bind:value={issuerName} maxlength="100" />
+                <Field
+                    label={p.issuerNameLabel}
+                    for="party-issuer"
+                    error={issuerNameProblem ? i18n.t.newContract.textProblems[issuerNameProblem] : null}
+                >
+                    <input
+                        id="party-issuer"
+                        class={inputClass}
+                        value={draft.issuerName}
+                        oninput={(event) => {
+                            const value = event.currentTarget.value
+                            updateDraft((d) => ({ ...d, issuerName: value }))
+                        }}
+                    />
                 </Field>
-                <Field label={p.counterpartyNameLabel} for="party-counterparty">
-                    <input id="party-counterparty" class={inputClass} bind:value={counterpartyName} maxlength="100" />
+                <Field
+                    label={p.counterpartyNameLabel}
+                    for="party-counterparty"
+                    error={counterpartyNameProblem ? i18n.t.newContract.textProblems[counterpartyNameProblem] : null}
+                >
+                    <input
+                        id="party-counterparty"
+                        class={inputClass}
+                        value={draft.counterpartyName}
+                        oninput={(event) => {
+                            const value = event.currentTarget.value
+                            updateDraft((d) => ({ ...d, counterpartyName: value }))
+                        }}
+                    />
                 </Field>
             </div>
         </section>
@@ -156,7 +148,14 @@
             <h2 class={sectionTitleClass}>{p.expiryLabel}</h2>
             <div class="max-w-[360px]">
                 <Segmented
-                    bind:value={expiryMode}
+                    bind:value={
+                        () => draft.expiry.kind,
+                        (kind) =>
+                            updateDraft((d) => ({
+                                ...d,
+                                expiry: kind === "none" ? { kind: "none" } : { kind: "date", date: localDateValue(new Date(Date.now() + 14 * 86_400_000)) },
+                            }))
+                    }
                     label={p.expiryLabel}
                     options={[
                         { value: "none", label: p.expiryNone },
@@ -164,23 +163,27 @@
                     ]}
                 />
             </div>
-            {#if expiryMode === "date"}
+            {#if draft.expiry.kind === "date"}
                 <div class="space-y-2">
                     <input
                         type="date"
                         class="{inputClass} max-w-[240px]"
-                        bind:value={expiry}
+                        value={draft.expiry.date}
+                        oninput={(event) => {
+                            const date = event.currentTarget.value
+                            updateDraft((d) => ({ ...d, expiry: { kind: "date", date } }))
+                        }}
                         aria-label={p.expiryDate}
-                        aria-invalid={expiryState.problem ? "true" : undefined}
+                        aria-invalid={expiryProblem ? "true" : undefined}
                     />
-                    {#if expiryState.problem}
-                        <p class="text-[12.5px] text-danger" role="alert">{expiryState.problem}</p>
+                    {#if expiryProblem}
+                        <p class="text-[12.5px] text-ink" role="alert">{p.expiryProblems[expiryProblem]}</p>
                     {:else}
                         <p class="flex items-center gap-2 text-[13px] text-ink">
                             <CalendarClock class="size-4 text-ink-3" />{p.expiryUntil(expiryLabel)}
                         </p>
                     {/if}
-                    {#if expiryState.soon}
+                    {#if expirySoon}
                         <Notice tone="warn" icon={TriangleAlert}>{p.expirySoon}</Notice>
                     {/if}
                 </div>
@@ -192,7 +195,10 @@
             <h2 class={sectionTitleClass}>{p.localeLabel}</h2>
             <div class="max-w-[360px]">
                 <Segmented
-                    bind:value={locale}
+                    bind:value={
+                        () => locale,
+                        (v) => updateDraft((d) => ({ ...d, locale: v === "ja" ? DocLocale.Ja : DocLocale.En }))
+                    }
                     label={p.localeLabel}
                     options={[
                         { value: "ja", label: p.localeJa },

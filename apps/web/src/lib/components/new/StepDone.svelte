@@ -10,20 +10,21 @@
     import CopyButton from "#lib/components/ui/CopyButton.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
     import { cardClass, pageTitleClass, sectionTitleClass, textActionClass } from "#lib/components/ui/styles.js"
+    import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
+    import Notice from "#lib/components/ui/Notice.svelte"
+    import { canShareText, shareText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { sampleDocument } from "#lib/mock/data.js"
-    import { draftTxid } from "./mock.js"
+    import type { DoneInfo } from "#lib/new/draft-store.js"
+
+    let { done, onanother }: { done: DoneInfo; onanother: () => void } = $props()
 
     const d = $derived(i18n.t.newContract.done)
-    const link = $derived(`https://printhash.vercel.app/c#${draftTxid}`)
-    const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function"
+    const txid = $derived(done.txid)
+    const link = $derived(`${window.location.origin}/c#${txid}`)
+    const canShare = canShareText()
 
-    async function share() {
-        try {
-            await navigator.share({ title: d.shareTitle, text: d.shareText(sampleDocument.title), url: link })
-        } catch {
-            // 共有シートを閉じただけのときも何もしない
-        }
+    function share() {
+        void shareText({ title: d.shareTitle, text: d.shareText(done.title), url: link })
     }
 </script>
 
@@ -32,15 +33,15 @@
     <div class="min-w-0 space-y-7">
         <div>
             <h1 class={pageTitleClass}>{d.title}</h1>
-            <p class="mt-1 text-[13.5px] text-ink-2">{sampleDocument.title}</p>
+            <p class="mt-1 text-[13.5px] text-ink-2">{done.title}</p>
         </div>
 
         <section class="space-y-2" aria-labelledby="done-address">
             <div class="flex items-center justify-between gap-2">
                 <h2 id="done-address" class={sectionTitleClass}>{d.address}</h2>
-                <CopyButton value={draftTxid} label={d.copyAddress} />
+                <CopyButton value={txid} label={d.copyAddress} />
             </div>
-            <div class="{cardClass} px-4 py-3"><HashStrip value={draftTxid} /></div>
+            <div class="{cardClass} px-4 py-3"><HashStrip value={txid} /></div>
         </section>
 
         <section class="space-y-2" aria-labelledby="done-link">
@@ -62,9 +63,13 @@
             <Timer class="mt-0.5 size-3.5 shrink-0" />{d.propagation}
         </p>
 
+        {#if done.indexWarning}
+            <Notice tone="warn" icon={TriangleAlert}>{i18n.t.dashboard.indexWarnings[done.indexWarning]}</Notice>
+        {/if}
+
         <div class="flex flex-wrap gap-2">
-            <Button href="/c#{draftTxid}" size="lg">{d.openContract}<ArrowRight class="size-4" /></Button>
-            <Button href="/new?step=1" variant="secondary" size="lg"><FilePlus class="size-4" />{d.another}</Button>
+            <Button href="/c#{txid}" size="lg">{d.openContract}<ArrowRight class="size-4" /></Button>
+            <Button variant="secondary" size="lg" onclick={onanother}><FilePlus class="size-4" />{d.another}</Button>
         </div>
     </div>
 </div>

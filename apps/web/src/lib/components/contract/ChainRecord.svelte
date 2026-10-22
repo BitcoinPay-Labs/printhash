@@ -1,23 +1,36 @@
 <script lang="ts">
     /*
      * チェーン上の記録。トランザクションと応答の中身を表で示す。
-     * 警告は、表示している状態の確からしさに関わるものだけを出す。
+     * 署名の日時と期限は申告と端末の時刻なので、表示の確からしさに関わる印だけを添える
      */
+    import { type ContractPlain, ResponseType, type StatusReport } from "@printhash/bsc"
     import Badge from "#lib/components/ui/Badge.svelte"
     import CopyButton from "#lib/components/ui/CopyButton.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
     import KeyValue from "#lib/components/ui/KeyValue.svelte"
     import { cardClass, sectionTitleClass } from "#lib/components/ui/styles.js"
+    import { inclusionText } from "#lib/contract/status.js"
+    import { formatDateTimeSec } from "#lib/format.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { sampleDocument } from "#lib/mock/data.js"
-    import { formatDateTime, mockResponseTxid, type Scenario } from "./mock.js"
 
-    let { scenario, txid }: { scenario: Scenario; txid: string } = $props()
+    let { report, contract, txid }: { report: StatusReport; contract: ContractPlain; txid: string } = $props()
 
     const t = $derived(i18n.t)
     const c = $derived(i18n.t.contractPage)
-    const none = $derived(t.common.none)
-    const byDeviceTime = $derived(scenario.warnings.includes("EXPIRY_BY_DEVICE_TIME"))
+    const meta = $derived(contract.doc.meta)
+    /* 応答はチェーンに出たもの（終わった状態）か、送ったばかりのもの（SUBMITTED）だけを見せる */
+    const response = $derived(report.response ?? null)
+    const responseType = $derived(
+        response === null
+            ? null
+            : response.type === ResponseType.Accept
+              ? "accept"
+              : response.type === ResponseType.Decline
+                ? "decline"
+                : "cancel",
+    )
+    const byDeviceTime = $derived(report.expiryBasis === "device")
+    const tx2Info = $derived(report.tx2)
 </script>
 
 <section class="{cardClass} p-5 sm:p-6">
@@ -28,40 +41,46 @@
             <CopyButton value={txid} class="-ml-2" />
         </KeyValue>
         <KeyValue label={c.tx2}>
-            {#if scenario.response}
-                <HashStrip value={mockResponseTxid} class="text-[12px]" />
-                <CopyButton value={mockResponseTxid} class="-ml-2" />
+            {#if report.txid2}
+                <HashStrip value={report.txid2} class="text-[12px]" />
+                <CopyButton value={report.txid2} class="-ml-2" />
             {:else}
-                <span class="text-ink-3">{none}</span>
+                <span class="text-ink-3">{t.common.none}</span>
             {/if}
         </KeyValue>
-        {#if scenario.response}
-            <KeyValue label={c.responseTypeLabel}>{c.responseType[scenario.response.type]}</KeyValue>
-            <KeyValue label={c.signedAt}>{formatDateTime(scenario.response.signedAt, i18n.tag)}</KeyValue>
-            {#if scenario.response.reason}
-                <KeyValue label={c.reason}>{scenario.response.reason}</KeyValue>
+        {#if response && responseType}
+            <KeyValue label={c.responseTypeLabel}>{c.responseType[responseType]}</KeyValue>
+            <KeyValue label={c.signedAt}>{formatDateTimeSec(response.signedAt, i18n.tag)}</KeyValue>
+            {#if response.reason}
+                <KeyValue label={c.reason}><span class="break-words whitespace-pre-wrap">{response.reason}</span></KeyValue>
             {/if}
         {/if}
         <KeyValue label={c.expiry}>
             <span class="inline-flex flex-wrap items-center gap-2">
-                {formatDateTime(`${sampleDocument.expiry}T23:59:00+09:00`, i18n.tag)}
+                {meta.expiresAt > 0 ? formatDateTimeSec(meta.expiresAt, i18n.tag) : c.expiryNone}
                 {#if byDeviceTime}<Badge tone="warn">{t.status.deviceTime}</Badge>{/if}
             </span>
         </KeyValue>
-        <KeyValue label={c.createdAt}>{formatDateTime(sampleDocument.createdAt, i18n.tag)}</KeyValue>
-        <KeyValue label={t.contractPage.block}>
-            {#if scenario.inclusion === "unknown"}
-                <span class="text-ink-3">{t.status.inclusion.unknown}</span>
-            {:else if scenario.inclusion === "FAILED"}
-                <Badge tone="danger">{t.status.inclusion.FAILED}</Badge>
-            {:else}
-                <span class="inline-flex flex-wrap items-center gap-2">
-                    <span class="hash">#{(scenario.block ?? 0).toLocaleString()}</span>
-                    {#if scenario.inclusion === "RELAY_ONLY"}
-                        <Badge tone="warn">{t.status.inclusion.short.RELAY_ONLY}</Badge>
-                    {/if}
-                </span>
-            {/if}
+        <KeyValue label={c.createdAt}>
+            {formatDateTimeSec(meta.createdAt, i18n.tag)}
+            <span class="ml-1 text-[11px] text-ink-3">{t.common.selfDeclared}</span>
         </KeyValue>
+        {#if tx2Info}
+            <KeyValue label={t.contractPage.block}>
+                {#if tx2Info.inclusion === "FAILED"}
+                    <Badge tone="danger">{t.status.inclusion.FAILED}</Badge>
+                {:else if tx2Info.inclusion === "RELAY_ONLY"}
+                    <span class="inline-flex flex-wrap items-center gap-2">
+                        <span class="hash">#{(tx2Info.height ?? 0).toLocaleString()}</span>
+                        <Badge tone="warn">{t.status.inclusion.short.RELAY_ONLY}</Badge>
+                    </span>
+                {:else}
+                    <span class={tx2Info.inclusion === null ? "text-ink-3" : ""}>{inclusionText(t, tx2Info)}</span>
+                {/if}
+            </KeyValue>
+        {/if}
+        {#if report.invalidResponseSigner}
+            <KeyValue label={c.responseTypeLabel}>{t.status.invalidResponseSigner[report.invalidResponseSigner]}</KeyValue>
+        {/if}
     </dl>
 </section>

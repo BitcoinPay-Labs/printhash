@@ -1,6 +1,8 @@
 <script lang="ts">
     import ArrowLeft from "@lucide/svelte/icons/arrow-left"
+    import Check from "@lucide/svelte/icons/check"
     import CircleAlert from "@lucide/svelte/icons/circle-alert"
+    import Copy from "@lucide/svelte/icons/copy"
     import Download from "@lucide/svelte/icons/download"
     import Eye from "@lucide/svelte/icons/eye"
     import EyeOff from "@lucide/svelte/icons/eye-off"
@@ -8,82 +10,121 @@
     import Info from "@lucide/svelte/icons/info"
     import KeyRound from "@lucide/svelte/icons/key-round"
     import ShieldAlert from "@lucide/svelte/icons/shield-alert"
-    import { page } from "$app/state"
-    import StatePicker from "#lib/components/dev/StatePicker.svelte"
+    import { fpLong, type GeneratedKey, generatePrivateKey, toHex } from "@printhash/bsc"
     import Button from "#lib/components/ui/Button.svelte"
     import Checkbox from "#lib/components/ui/Checkbox.svelte"
-    import CopyButton from "#lib/components/ui/CopyButton.svelte"
     import Field from "#lib/components/ui/Field.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import Segmented from "#lib/components/ui/Segmented.svelte"
     import { cardClass, inputClass, pageTitleClass, textActionClass } from "#lib/components/ui/styles.js"
+    import { backupComplete } from "#lib/backup.js"
+    import { canUseClipboard, copyText, downloadText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { myKey } from "#lib/mock/data.js"
-    import { session } from "#lib/session.svelte.js"
+    import { type PasskeyErrorCode, passkeyContinue, passkeySupported, toPasskeyError } from "#lib/passkey.js"
+    import { adoptGeneratedKey, loginWithInput } from "#lib/session.js"
     import SecretBlock from "./SecretBlock.svelte"
 
     let { contractNote = false }: { contractNote?: boolean } = $props()
 
     /*
-     * besign の feat/bsv-onchain-contracts に合わせ、パスキーでのログインを先に出す。
-     * 本物はパスキーの PRF の出力から秘密鍵を作るが、ここでは押すと少し待ってモックの鍵でログインする。
+     * besign に合わせ、パスキーでのログインを先に出す。PRF の出力から秘密鍵を作り、無ければその場でパスキーを作る。
      * 秘密鍵を直接使う入口は、切り替えの先に残す
      */
-    type PasskeyState = "idle" | "waiting" | "unsupported" | "prf-unsupported" | "cancelled" | "failed" | "private-key"
-    type PasskeyError = "unsupported" | "prfUnsupported" | "cancelled" | "failed"
-
-    const passkeyStates: { value: PasskeyState; group: "keyGate" }[] = (
-        ["idle", "waiting", "unsupported", "prf-unsupported", "cancelled", "failed", "private-key"] as const
-    ).map((value) => ({ value, group: "keyGate" }))
-
-    const errorByState: Partial<Record<PasskeyState, PasskeyError>> = {
+    const errorKey = {
         unsupported: "unsupported",
         "prf-unsupported": "prfUnsupported",
         cancelled: "cancelled",
         failed: "failed",
-    }
+    } as const satisfies Record<PasskeyErrorCode, string>
 
     const g = $derived(i18n.t.keyGate)
     const p = $derived(i18n.t.passkey)
-    const preview = $derived((page.url.searchParams.get("passkey") ?? "idle") as PasskeyState)
 
     let mode = $state<"passkey" | "key">("passkey")
     let waiting = $state(false)
-    let passkeyError = $state<PasskeyError | null>(null)
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let passkeyError = $state<PasskeyErrorCode | null>(null)
 
-    /* 状態のパネルで選んだ状態を、そのまま初期値にする */
     $effect(() => {
-        clearTimeout(timer)
-        mode = preview === "private-key" ? "key" : "passkey"
-        waiting = preview === "waiting"
-        passkeyError = errorByState[preview] ?? null
+        if (!passkeySupported()) passkeyError = "unsupported"
     })
 
-    $effect(() => () => clearTimeout(timer))
-
-    function continueWithPasskey() {
+    async function continueWithPasskey() {
         passkeyError = null
         waiting = true
-        timer = setTimeout(() => session.login(), 900)
+        try {
+            const hex = await passkeyContinue()
+            const r = loginWithInput(hex)
+            if (!r.ok) passkeyError = "failed"
+        } catch (e) {
+            passkeyError = toPasskeyError(e).code
+        } finally {
+            waiting = false
+        }
     }
+
     let tab = $state<"login" | "create">("login")
 
     let value = $state("")
     let visible = $state(false)
     let error = $state<string | null>(null)
 
-    let created = $state(false)
-    let backedUp = $state(false)
-
     function submit(event: SubmitEvent) {
         event.preventDefault()
-        if (!value.trim()) {
-            error = i18n.t.keyErrors.EMPTY
+        const r = loginWithInput(value)
+        if (!r.ok) {
+            error = i18n.t.keyErrors[r.error.code]
             return
         }
-        session.login()
+        value = ""
+    }
+
+    let created = $state<(GeneratedKey & { readonly pubHex: string; readonly fpLong: string }) | null>(null)
+    let createFailed = $state(false)
+    let clipboard = $state(false)
+    let copied = $state(false)
+    let saved = $state(false)
+    let saveFailed = $state(false)
+    let backedUp = $state(false)
+    const done = $derived(backupComplete({ saved, saveFailed, copied, clipboard, confirmed: backedUp }))
+
+    function generate() {
+        createFailed = false
+        try {
+            const key = generatePrivateKey()
+            created = { ...key, pubHex: toHex(key.pub33), fpLong: fpLong(key.pub33) }
+            clipboard = canUseClipboard()
+            copied = false
+            saved = false
+            saveFailed = false
+            backedUp = false
+        } catch {
+            createFailed = true
+        }
+    }
+
+    async function copyWif() {
+        if (!created) return
+        const ok = await copyText(created.wif)
+        copied = ok
+        if (!ok) clipboard = false
+    }
+
+    async function saveWif() {
+        if (!created) return
+        const method = await downloadText(
+            g.backupFile(created.wif, created.pubHex, created.fpLong, new Date().toISOString()),
+            `printhash-testnet-key-${created.fpLong.slice(0, 8)}.txt`,
+        )
+        saved = method !== "failed"
+        saveFailed = method === "failed"
+    }
+
+    function useCreated() {
+        if (!created || !done) return
+        adoptGeneratedKey(created)
+        created.priv32.fill(0)
+        created = null
     }
 </script>
 
@@ -101,7 +142,7 @@
 
         {#if mode === "passkey"}
             {#if passkeyError}
-                <Notice tone="danger" icon={CircleAlert}>{p.errors[passkeyError]}</Notice>
+                <Notice tone="danger" icon={CircleAlert}>{p.errors[errorKey[passkeyError]]}</Notice>
             {/if}
             <Button
                 size="lg"
@@ -127,13 +168,14 @@
             />
 
             {#if tab === "login"}
-                <form onsubmit={submit} class="space-y-4">
+                <form onsubmit={submit} class="space-y-4" novalidate>
                     <Field label={g.loginLabel} {error} for="wif">
                         <div class="relative">
                             <input
                                 id="wif"
                                 type={visible ? "text" : "password"}
                                 autocomplete="off"
+                                autocapitalize="off"
                                 spellcheck={false}
                                 placeholder={g.loginPlaceholder}
                                 bind:value
@@ -154,7 +196,10 @@
                     <Button type="submit" size="lg" class="w-full">{g.loginSubmit}</Button>
                 </form>
             {:else if !created}
-                <Button size="lg" class="w-full" onclick={() => (created = true)}>
+                {#if createFailed}
+                    <Notice tone="danger" icon={CircleAlert}>{g.createFailed}</Notice>
+                {/if}
+                <Button size="lg" class="w-full" onclick={generate}>
                     <KeyRound class="size-4" />{g.createButton}
                 </Button>
             {:else}
@@ -162,21 +207,39 @@
                     <Notice tone="danger" icon={ShieldAlert}>{g.createWarning}</Notice>
 
                     <SecretBlock label={g.wifLabel}>
-                        <HashStrip value={myKey.wif} class="text-[12.5px]" />
+                        <HashStrip value={created.wif} class="text-[12.5px] select-all" />
                         <div class="mt-2 flex flex-wrap gap-1 border-t border-rule pt-2">
-                            <CopyButton value={myKey.wif} label={g.copyWif} />
-                            <button type="button" class={textActionClass}><Download class="size-3.5" />{g.saveWifFile}</button>
+                            {#if clipboard}
+                                <button type="button" class={textActionClass} onclick={copyWif}>
+                                    {#if copied}<Check class="size-3.5 text-ok" />{g.wifCopied}{:else}<Copy
+                                            class="size-3.5"
+                                        />{g.copyWif}{/if}
+                                </button>
+                            {/if}
+                            <button type="button" class={textActionClass} onclick={saveWif}>
+                                {#if saved}<Check class="size-3.5 text-ok" />{g.wifFileSaved}{:else}<Download
+                                        class="size-3.5"
+                                    />{g.saveWifFile}{/if}
+                            </button>
                         </div>
+                        {#if !clipboard}
+                            <p class="mt-2 text-[12px] text-ink-3">{g.selectHint}</p>
+                        {/if}
                     </SecretBlock>
 
                     <div>
                         <p class="mb-1.5 text-[12.5px] text-ink-3">{g.yourAddress}</p>
-                        <HashStrip value={myKey.pub} class="text-[12px] text-ink-2" />
+                        <HashStrip value={created.pubHex} class="text-[12px] text-ink-2" />
                     </div>
 
                     <Checkbox label={g.backupConfirm} bind:checked={backedUp} />
+                    {#if backedUp && !done}
+                        <p class="flex items-start gap-1.5 text-[12px] text-ink" role="alert">
+                            <CircleAlert class="mt-[2px] size-3.5 shrink-0 text-danger" />{g.backupRequired}
+                        </p>
+                    {/if}
 
-                    <Button variant="commit" size="lg" class="w-full" disabled={!backedUp} onclick={() => session.login()}>
+                    <Button variant="commit" size="lg" class="w-full" disabled={!done} onclick={useCreated}>
                         {g.createContinue}
                     </Button>
                 </div>
@@ -189,10 +252,12 @@
             disabled={waiting}
             onclick={() => {
                 mode = mode === "passkey" ? "key" : "passkey"
-                passkeyError = null
+                if (mode === "passkey" && passkeyError !== "unsupported") passkeyError = null
             }}
         >
-            {#if mode === "passkey"}<KeyRound class="size-3.5" />{p.usePrivateKey}{:else}<Fingerprint class="size-3.5" />{p.usePasskey}{/if}
+            {#if mode === "passkey"}<KeyRound class="size-3.5" />{p.usePrivateKey}{:else}<Fingerprint
+                    class="size-3.5"
+                />{p.usePasskey}{/if}
         </button>
 
         <div class="border-t border-rule pt-4">
@@ -202,5 +267,3 @@
         </div>
     </div>
 </section>
-
-<StatePicker states={passkeyStates} labels={i18n.t.dev.keyGate} title={i18n.t.dev.pages.keyGate} param="passkey" class="right-4" />

@@ -1,6 +1,7 @@
 <script lang="ts">
     import Check from "@lucide/svelte/icons/check"
     import Copy from "@lucide/svelte/icons/copy"
+    import { copyText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { textActionClass } from "./styles.js"
 
@@ -8,13 +9,8 @@
     let copied = $state(false)
 
     async function copy() {
-        try {
-            await navigator.clipboard.writeText(value)
-            copied = true
-            setTimeout(() => (copied = false), 1600)
-        } catch {
-            copied = false
-        }
+        copied = await copyText(value)
+        if (copied) setTimeout(() => (copied = false), 1600)
     }
 </script>
 

@@ -5,9 +5,17 @@
      */
     import Check from "@lucide/svelte/icons/check"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { type StepKey, stepKeys } from "./mock.js"
+    import { STEPS, type Step } from "#lib/new/draft.js"
 
-    let { current, onjump }: { current: number; onjump: (step: number) => void } = $props()
+    let {
+        current,
+        maxReachable,
+        disabled = false,
+        onjump,
+    }: { current: number; maxReachable: number; disabled?: boolean; onjump: (step: number) => void } = $props()
+
+    type StepKey = Step
+    const stepKeys = STEPS
 
     const n = $derived(i18n.t.newContract)
     const total = stepKeys.length
@@ -39,6 +47,7 @@
                 <button
                     type="button"
                     onclick={() => onjump(step)}
+                    disabled={disabled || step > maxReachable || step === stepKeys.length}
                     aria-current={isCurrent ? "step" : undefined}
                     class="group flex items-center gap-2.5 rounded-sm py-1 pr-2 text-left"
                 >

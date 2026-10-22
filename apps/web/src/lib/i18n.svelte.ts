@@ -1,9 +1,8 @@
 import { messages } from "#lib/i18n/messages.js"
 
-export type Locale = "ja" | "en"
-export type Messages = (typeof messages)["ja"]
-/* 状態のパネルのグループの id */
-export type StateGroup = keyof Messages["dev"]["groups"]
+import type { Locale, Messages } from "#lib/i18n/types.js"
+
+export type { Locale, Messages }
 
 const STORAGE_KEY = "printhash.locale"
 
