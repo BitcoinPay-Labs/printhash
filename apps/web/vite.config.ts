@@ -1,11 +1,28 @@
 import adapter from "@sveltejs/adapter-cloudflare"
 import { sveltekit } from "@sveltejs/kit/vite"
 import tailwindcss from "@tailwindcss/vite"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
+
+/*
+ * Rolldown は SSR の出力に CommonJS の require の代わりとして createRequire(import.meta.url) を差し込む。
+ * Workers では import.meta.url が undefined なので、読み込んだ時点で例外になり全ページが 500 になる。
+ * @bsv/sdk は require を try の中でしか呼ばないので、どこを指しても動く "/" に置き換える
+ */
+function workersRequireShim(): Plugin {
+    return {
+        name: "printhash-workers-require-shim",
+        apply: "build",
+        renderChunk(code) {
+            if (this.environment.name !== "ssr" || !code.includes("createRequire(import.meta.url)")) return null
+            return { code: code.replaceAll("createRequire(import.meta.url)", 'createRequire("/")'), map: null }
+        },
+    }
+}
 
 export default defineConfig({
     plugins: [
         tailwindcss(),
+        workersRequireShim(),
         sveltekit({
             compilerOptions: {
                 // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
