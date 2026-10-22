@@ -1,14 +1,17 @@
 {
     "name": "@printhash/error",
     "private": true,
+    "description": "API のエラーコードと HTTP ステータスの対応、エラー JSON の形（SPEC §7.1）",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"
     },
     "scripts": {
-        "check:types": "tsc --noEmit"
+        "check:types": "tsc --noEmit",
+        "test": "vitest run"
     },
     "devDependencies": {
-        "@printhash/tsconfig": "workspace:*"
+        "@printhash/tsconfig": "workspace:*",
+        "vitest": "^5.0.5"
     }
 }

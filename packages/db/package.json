@@ -1,14 +1,18 @@
 {
     "name": "@printhash/db",
     "private": true,
+    "description": "Durable Object の SQLite のスキーマと型付きの読み書き（ジャーナル、プール、予約、キャッシュ、モックのチェーン）",
     "type": "module",
     "exports": {
         ".": "./src/index.ts"
     },
     "scripts": {
-        "check:types": "tsc --noEmit"
+        "check:types": "tsc --noEmit",
+        "test": "vitest run"
     },
     "devDependencies": {
-        "@printhash/tsconfig": "workspace:*"
+        "@printhash/tsconfig": "workspace:*",
+        "@types/node": "^26.6.5",
+        "vitest": "^5.0.5"
     }
 }

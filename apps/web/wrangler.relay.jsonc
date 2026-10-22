@@ -1,0 +1,15 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    // 開発用。リレーだけを wrangler dev --port 8787 で動かし、vite dev の /v1 をここへ中継する
+    "name": "printhash-relay-dev",
+    "main": "src/relay.dev.ts",
+    "compatibility_date": "2026-10-16",
+    "compatibility_flags": ["nodejs_als"],
+    "durable_objects": {
+        "bindings": [{ "name": "RELAY", "class_name": "RelayObject" }]
+    },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RelayObject"] }],
+    "vars": {
+        "NETWORK": "mock"
+    }
+}

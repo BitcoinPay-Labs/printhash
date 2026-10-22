@@ -64,6 +64,26 @@
                     }
                 }
             }
+        },
+        {
+            "includes": ["packages/relay/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noNonNullAssertion": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["packages/relay/test/**"],
+            "linter": {
+                "rules": {
+                    "suspicious": {
+                        "noAssignInExpressions": "off"
+                    }
+                }
+            }
         }
     ]
 }
