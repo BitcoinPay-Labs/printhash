@@ -1,0 +1,22 @@
+{
+    "name": "@printhash/bsc",
+    "private": true,
+    "description": "PrintHash on BSV のプロトコルの中核。BSC1 の符号化、暗号、トランザクション、チェーンの読み取り、SPV（BSV testnet 専用）",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "scripts": {
+        "check:types": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@bsv/sdk": "2.1.4",
+        "fflate": "0.8.3"
+    },
+    "devDependencies": {
+        "@printhash/tsconfig": "workspace:*",
+        "@types/node": "^26.6.5",
+        "vitest": "^5.0.5"
+    }
+}
