@@ -14,11 +14,14 @@
         labels,
         param = "state",
         title,
+        class: className = "left-4",
     }: {
         states: { value: T; group?: StateGroup }[]
         labels: Record<string, string>
         param?: string
         title: string
+        /* 位置。同じページに 2 つ出すときに左右へ分ける */
+        class?: string
     } = $props()
 
     let open = $state(false)
@@ -36,7 +39,7 @@
     }
 </script>
 
-<div class="fixed bottom-4 left-4 z-40 print:hidden">
+<div class="fixed bottom-4 z-40 print:hidden {className}">
     {#if open}
         <div class="w-[260px] overflow-hidden rounded-lg border border-ink/20 bg-ink text-paper shadow-2">
             <div class="flex items-center justify-between border-b border-paper/15 px-3 py-2">

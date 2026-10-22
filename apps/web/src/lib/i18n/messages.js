@@ -95,6 +95,21 @@ Fingerprint (fpLong): ${r}
 Created: ${n}
 `,
         },
+        passkey: {
+            title: "Log in",
+            contractNote: "Only the passkey whose public key you gave the issuer can open this contract.",
+            continue: "Continue with a passkey",
+            waiting: "Waiting for the passkey…",
+            loss: "Deleting this passkey locks you out of your contracts.",
+            usePrivateKey: "Use a private key instead",
+            usePasskey: "Use a passkey instead",
+            errors: {
+                unsupported: "This browser doesn't support passkeys.",
+                prfUnsupported: "This passkey can't create a signing key. Use a synced passkey in the latest Chrome, Safari or Edge.",
+                cancelled: "The passkey prompt was closed.",
+                failed: "Couldn't log in with the passkey. Try again.",
+            },
+        },
         keyErrors: {
             EMPTY: "Enter your private key.",
             BAD_FORMAT: "The format is invalid. Enter a testnet WIF or 64 hexadecimal digits.",
@@ -861,7 +876,7 @@ Fingerprint: ${t}`,
         dev: {
             toggle: "Switch state",
             title: "UI preview",
-            pages: { dashboard: "Dashboard", contract: "Contract page" },
+            pages: { dashboard: "Dashboard", contract: "Contract page", keyGate: "Login" },
             groups: {
                 list: "List",
                 listWarnings: "List warnings",
@@ -873,6 +888,16 @@ Fingerprint: ${t}`,
                 loading: "Loading and failures",
                 original: "Original PDF check",
                 noHash: "No address",
+                keyGate: "Passkey",
+            },
+            keyGate: {
+                idle: "Ready",
+                waiting: "Waiting",
+                unsupported: "Unsupported browser",
+                "prf-unsupported": "No PRF",
+                cancelled: "Cancelled",
+                failed: "Failed",
+                "private-key": "Private key",
             },
             dashboard: {
                 normal: "With contracts",
@@ -1076,6 +1101,21 @@ PrintHash は失った鍵を復元できません。
 指紋（fpLong）: ${r}
 作成日時: ${n}
 `,
+        },
+        passkey: {
+            title: "ログイン",
+            contractNote: "この契約を開けるのは、発行者に公開鍵を伝えたパスキーだけです。",
+            continue: "パスキーで続ける",
+            waiting: "パスキーの確認を待っています…",
+            loss: "このパスキーを削除すると、契約を開けなくなります。",
+            usePrivateKey: "秘密鍵を使う",
+            usePasskey: "パスキーを使う",
+            errors: {
+                unsupported: "このブラウザはパスキーに対応していません。",
+                prfUnsupported: "このパスキーでは署名用の鍵を作れません。最新の Chrome、Safari、Edge で、同期されるパスキーを使ってください。",
+                cancelled: "パスキーの確認が閉じられました。",
+                failed: "パスキーでログインできませんでした。もう一度試してください。",
+            },
         },
         keyErrors: {
             EMPTY: "秘密鍵を入力してください。",
@@ -1828,7 +1868,7 @@ PrintHash は失った鍵を復元できません。
         dev: {
             toggle: "状態を切り替え",
             title: "UI プレビュー",
-            pages: { dashboard: "ダッシュボード", contract: "契約ページ" },
+            pages: { dashboard: "ダッシュボード", contract: "契約ページ", keyGate: "ログイン" },
             groups: {
                 list: "一覧",
                 listWarnings: "一覧の警告",
@@ -1840,6 +1880,16 @@ PrintHash は失った鍵を復元できません。
                 loading: "読み込みと失敗",
                 original: "元の PDF と照合",
                 noHash: "アドレスなし",
+                keyGate: "パスキー",
+            },
+            keyGate: {
+                idle: "待機",
+                waiting: "確認待ち",
+                unsupported: "未対応のブラウザ",
+                "prf-unsupported": "PRF 非対応",
+                cancelled: "キャンセル",
+                failed: "失敗",
+                "private-key": "秘密鍵",
             },
             dashboard: {
                 normal: "一覧あり",
