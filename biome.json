@@ -38,6 +38,8 @@
             "packages/*/src/**",
             "packages/*/test/**",
             "!packages/*/test/**/*.json",
+            "packages/*/scripts/**",
+            "packages/*/*.ts",
             "packages/*/*.json",
             "*.json",
             "!pnpm-lock.yaml",

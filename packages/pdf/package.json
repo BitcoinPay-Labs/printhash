@@ -1,0 +1,29 @@
+{
+    "name": "@printhash/pdf",
+    "private": true,
+    "description": "PDF から BSC1 の Doc への抽出と、RenderInput から決定的な PDF への描画（SPEC §9）",
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./render.worker": "./src/render.worker.ts"
+    },
+    "bin": {
+        "printhash-pdf-copy-assets": "./scripts/copy-assets.mjs"
+    },
+    "scripts": {
+        "check:types": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@cantoo/fontkit": "2.0.12",
+        "@cantoo/pdf-lib": "2.11.1",
+        "@printhash/bsc": "workspace:*",
+        "pdfjs-dist": "6.4.299"
+    },
+    "devDependencies": {
+        "@printhash/tsconfig": "workspace:*",
+        "@types/node": "^26.6.5",
+        "fflate": "0.8.3",
+        "vitest": "^5.0.5"
+    }
+}

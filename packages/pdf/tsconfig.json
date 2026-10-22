@@ -1,0 +1,8 @@
+{
+    "extends": "@printhash/tsconfig/base.json",
+    "compilerOptions": {
+        "lib": ["ESNext", "DOM", "WebWorker"],
+        "types": ["node"]
+    },
+    "include": ["src", "test"]
+}
