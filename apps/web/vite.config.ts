@@ -1,4 +1,5 @@
-import adapter from "@sveltejs/adapter-cloudflare"
+import adapterCloudflare from "@sveltejs/adapter-cloudflare"
+import adapterVercel from "@sveltejs/adapter-vercel"
 import { sveltekit } from "@sveltejs/kit/vite"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig, type Plugin } from "vite"
@@ -19,16 +20,19 @@ function workersRequireShim(): Plugin {
     }
 }
 
+// Vercel のビルドでは VERCEL=1 が入る。リレー（Durable Object）は Workers にしかないので、Vercel は画面の確認用
+const onVercel = Boolean(process.env.VERCEL)
+
 export default defineConfig({
     plugins: [
         tailwindcss(),
-        workersRequireShim(),
+        ...(onVercel ? [] : [workersRequireShim()]),
         sveltekit({
             compilerOptions: {
                 // Force runes mode for the project, except for libraries. Can be removed in svelte 6.
                 runes: ({ filename }) => (filename.split(/[/\\]/).includes("node_modules") ? undefined : true),
             },
-            adapter: adapter({ config: "wrangler.adapter.jsonc" }),
+            adapter: onVercel ? adapterVercel() : adapterCloudflare({ config: "wrangler.adapter.jsonc" }),
         }),
     ],
     // 画面は import.meta.env.PUBLIC_PRINTHASH_NETWORK を読む
