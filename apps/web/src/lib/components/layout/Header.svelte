@@ -1,5 +1,5 @@
 <script lang="ts">
-    import KeyRound from "@lucide/svelte/icons/key-round"
+    import PublicKeyChip from "./PublicKeyChip.svelte"
     import Menu from "@lucide/svelte/icons/menu"
     import X from "@lucide/svelte/icons/x"
     import { page } from "$app/state"
@@ -38,15 +38,7 @@
 
         <div class="ml-auto flex items-center gap-1.5">
             {#if session.key}
-                <button
-                    type="button"
-                    onclick={() => (session.keyPanelOpen = true)}
-                    aria-label={i18n.t.nav.keyChip(session.key.fp)}
-                    class="hidden h-8 items-center gap-2 rounded-full bg-raised pr-3 pl-2.5 text-[12px] text-ink-2 shadow-1 transition-colors hover:text-ink sm:inline-flex"
-                >
-                    <KeyRound class="size-3.5" />
-                    <span class="hash">{session.key.fp}</span>
-                </button>
+                <PublicKeyChip value={session.key.pubHex} class="hidden sm:inline-flex" />
             {/if}
             <LocaleToggle class="hidden sm:inline-flex" />
             <button
@@ -54,7 +46,7 @@
                 aria-label={i18n.t.nav.menu}
                 aria-expanded={menuOpen}
                 onclick={() => (menuOpen = !menuOpen)}
-                class="grid size-9 place-items-center rounded-full text-ink-2 hover:bg-hover md:hidden"
+                class="grid size-9 place-items-center rounded-full text-ink-2 hover:bg-hover"
             >
                 {#if menuOpen}<X class="size-5" />{:else}<Menu class="size-5" />{/if}
             </button>
@@ -62,7 +54,7 @@
     </div>
 
     {#if menuOpen}
-        <div class="border-t border-dashed border-rule-strong bg-paper pt-2 pb-4 md:hidden"><div class="container-header">
+        <div class="border-t border-dashed border-rule-strong bg-paper pt-2 pb-4"><div class="container-header">
             <nav aria-label={i18n.t.nav.menu} class="flex flex-col">
                 {#each nav as item (item.href)}
                     <a href={item.href} onclick={() => (menuOpen = false)} class="border-b border-dashed border-rule-strong py-3 text-[15px] font-medium"
@@ -70,6 +62,9 @@
                     >
                 {/each}
             </nav>
+            {#if session.key}
+                <div class="mt-4 sm:hidden"><PublicKeyChip value={session.key.pubHex} /></div>
+            {/if}
             <div class="mt-4 flex items-center justify-between gap-3">
                 {#if session.key}
                     <button
@@ -80,8 +75,7 @@
                         }}
                         class="inline-flex h-9 items-center gap-2 rounded-full bg-raised px-3 text-[13px] shadow-1"
                     >
-                        <KeyRound class="size-3.5" />
-                        <span class="hash">{session.key.fp}</span>
+                        {i18n.t.keyPanel.title}
                     </button>
                 {:else}
                     <span></span>
