@@ -1,0 +1,9 @@
+{
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "rewrites": [
+        {
+            "source": "/v1/:path*",
+            "destination": "https://printhash.original-sin-architecture.workers.dev/v1/:path*"
+        }
+    ]
+}
