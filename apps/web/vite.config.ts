@@ -20,7 +20,7 @@ function workersRequireShim(): Plugin {
     }
 }
 
-// Vercel のビルドでは VERCEL=1 が入る。リレー（Durable Object）は Workers にしかないので、Vercel は画面の確認用
+// Vercel のビルドでは VERCEL=1 が入る。リレー（Durable Object）は Workers にしかないので、Vercel では vercel.json で /v1/* を既存のモックリレーへ転送する
 const onVercel = Boolean(process.env.VERCEL)
 
 export default defineConfig({
