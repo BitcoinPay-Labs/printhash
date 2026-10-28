@@ -8,5 +8,5 @@ import { json } from "@sveltejs/kit"
 export const prerender = false
 
 export function GET() {
-    return json({ origins: ["https://bitcessing.com"] }, { headers: { "cache-control": "public, max-age=3600" } })
+    return json({ origins: ["https://bitcessing.com", "https://printhash.xyz", "https://www.printhash.xyz"] }, { headers: { "cache-control": "public, max-age=3600" } })
 }
