@@ -21,8 +21,10 @@
     import { backupComplete } from "#lib/backup.js"
     import { canUseClipboard, copyText, downloadText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
-    import { type PasskeyErrorCode, passkeyContinue, passkeySupported, toPasskeyError } from "#lib/passkey.js"
+    import { type PasskeyErrorCode, passkeyContinueAuth, passkeySupported, toPasskeyError } from "#lib/passkey.js"
     import { adoptGeneratedKey, loginWithInput } from "#lib/session.js"
+    import { type ResolvedPasskeyAccount, resolvePasskeyAccounts } from "#lib/vault.js"
+    import AccountPicker from "./AccountPicker.svelte"
     import SecretBlock from "./SecretBlock.svelte"
 
     let { contractNote = false }: { contractNote?: boolean } = $props()
@@ -44,6 +46,7 @@
     let mode = $state<"passkey" | "key">("passkey")
     let waiting = $state(false)
     let passkeyError = $state<PasskeyErrorCode | null>(null)
+    let candidates = $state<ResolvedPasskeyAccount[]>([])
 
     $effect(() => {
         if (!passkeySupported()) passkeyError = "unsupported"
@@ -53,14 +56,34 @@
         passkeyError = null
         waiting = true
         try {
-            const hex = await passkeyContinue()
-            const r = loginWithInput(hex)
-            if (!r.ok) passkeyError = "failed"
+            const auth = await passkeyContinueAuth()
+            const { accounts } = await resolvePasskeyAccounts(auth)
+            if (accounts.length === 0) {
+                passkeyError = "failed"
+                return
+            }
+            const single = accounts.length === 1 ? accounts[0] : undefined
+            if (single) {
+                const r = loginWithInput(single.privHex)
+                if (!r.ok) passkeyError = "failed"
+                return
+            }
+            candidates = accounts
         } catch (e) {
             passkeyError = toPasskeyError(e).code
         } finally {
             waiting = false
         }
+    }
+
+    function selectAccount(account: ResolvedPasskeyAccount) {
+        const r = loginWithInput(account.privHex)
+        if (!r.ok) {
+            passkeyError = "failed"
+            candidates = []
+            return
+        }
+        candidates = []
     }
 
     let tab = $state<"login" | "create">("login")
@@ -129,6 +152,9 @@
 </script>
 
 <!-- モーダルにせずページの中に置き、ヘッダーの言語の切り替えを使えるままにする -->
+{#if candidates.length > 1}
+    <AccountPicker accounts={candidates} onselect={selectAccount} oncancel={() => (candidates = [])} />
+{:else}
 <section class="container-page py-14 sm:py-20" aria-labelledby="key-gate-title">
     <div class="{cardClass} space-y-4 p-5 sm:p-6">
         <h1 id="key-gate-title" class={pageTitleClass}>{mode === "passkey" ? p.title : g.title}</h1>
@@ -267,3 +293,4 @@
         </div>
     </div>
 </section>
+{/if}

@@ -1,33 +1,131 @@
 <script lang="ts">
+    import Check from "@lucide/svelte/icons/check"
+    import CircleAlert from "@lucide/svelte/icons/circle-alert"
     import Download from "@lucide/svelte/icons/download"
     import Eye from "@lucide/svelte/icons/eye"
     import EyeOff from "@lucide/svelte/icons/eye-off"
+    import Fingerprint from "@lucide/svelte/icons/fingerprint"
+    import Link2 from "@lucide/svelte/icons/link-2"
     import LogOut from "@lucide/svelte/icons/log-out"
+    import Plus from "@lucide/svelte/icons/plus"
     import Share2 from "@lucide/svelte/icons/share-2"
     import ShieldAlert from "@lucide/svelte/icons/shield-alert"
+    import Trash2 from "@lucide/svelte/icons/trash-2"
     import { toTestnetWif } from "@printhash/bsc"
     import Button from "#lib/components/ui/Button.svelte"
     import CopyButton from "#lib/components/ui/CopyButton.svelte"
     import Dialog from "#lib/components/ui/Dialog.svelte"
+    import Field from "#lib/components/ui/Field.svelte"
     import HashStrip from "#lib/components/ui/HashStrip.svelte"
-    import { textActionClass } from "#lib/components/ui/styles.js"
+    import Notice from "#lib/components/ui/Notice.svelte"
+    import { inputClass, textActionClass } from "#lib/components/ui/styles.js"
     import { canShareText, downloadText, shareText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { inviteLink } from "#lib/invite.js"
+    import {
+        type PasskeyErrorCode,
+        passkeyAuthenticate,
+        passkeyCreateCredential,
+        passkeySupported,
+        toPasskeyError,
+    } from "#lib/passkey.js"
     import { session } from "#lib/session.svelte.js"
+    import { defaultPasskeyLabel, linkPasskeyToAccount } from "#lib/vault.js"
     import SecretBlock from "./SecretBlock.svelte"
 
+    const errorKey = {
+        unsupported: "unsupported",
+        "prf-unsupported": "prfUnsupported",
+        cancelled: "cancelled",
+        failed: "failed",
+    } as const satisfies Record<PasskeyErrorCode, string>
+
     const p = $derived(i18n.t.keyPanel)
+    const pk = $derived(i18n.t.passkey)
     let reveal = $state(false)
     let wif = $state<string | null>(null)
 
-    /* 秘密鍵は見せるときだけ作り、閉じたら捨てる */
+    let nameInput = $state("")
+    let emailInput = $state("")
+    let savingProfile = $state(false)
+    let profileSaved = $state(false)
+
+    let passkeyLabel = $state("")
+    let addingPasskey = $state(false)
+    let passkeyError = $state<PasskeyErrorCode | null>(null)
+    let passkeyAdded = $state(false)
+
+    /* 秘密鍵は見せるときだけ作り、閉じたら捨てる。開いたときにプロフィール入力を同期する */
     $effect(() => {
         if (!session.keyPanelOpen || !session.key) {
             reveal = false
             wif = null
+            profileSaved = false
+            passkeyError = null
+            passkeyAdded = false
+        } else {
+            nameInput = session.profile.name
+            emailInput = session.profile.email
         }
     })
+
+    async function saveProfile(event: SubmitEvent) {
+        event.preventDefault()
+        savingProfile = true
+        profileSaved = false
+        try {
+            const ok = await session.saveProfile({ name: nameInput, email: emailInput })
+            profileSaved = ok
+        } finally {
+            savingProfile = false
+        }
+    }
+
+    async function addNewPasskey() {
+        const key = session.key
+        if (!key) return
+        passkeyError = null
+        passkeyAdded = false
+        addingPasskey = true
+        try {
+            const label = passkeyLabel.trim() || defaultPasskeyLabel()
+            const credName = session.profile.name.trim() || session.profile.email.trim() || `PrintHash ${key.fp}`
+            const auth = await passkeyCreateCredential(credName)
+            await linkPasskeyToAccount(key, auth, label)
+            await session.refreshVault()
+            passkeyLabel = ""
+            passkeyAdded = true
+        } catch (e) {
+            passkeyError = toPasskeyError(e).code
+        } finally {
+            addingPasskey = false
+        }
+    }
+
+    async function linkExistingPasskey() {
+        const key = session.key
+        if (!key) return
+        passkeyError = null
+        passkeyAdded = false
+        addingPasskey = true
+        try {
+            const label = passkeyLabel.trim() || defaultPasskeyLabel()
+            const auth = await passkeyAuthenticate()
+            await linkPasskeyToAccount(key, auth, label, { preserveLegacy: true })
+            await session.refreshVault()
+            passkeyLabel = ""
+            passkeyAdded = true
+        } catch (e) {
+            passkeyError = toPasskeyError(e).code
+        } finally {
+            addingPasskey = false
+        }
+    }
+
+    function formatDate(ms: number): string {
+        const d = new Date(ms)
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+    }
 
     function toggleReveal() {
         const key = session.key
@@ -59,7 +157,96 @@
                 </div>
             </div>
 
-            <section class="space-y-2">
+            <!-- アカウント情報（名前・メールアドレス） -->
+            <section class="space-y-3">
+                <h3 class="text-[13px] font-semibold">{p.profileTitle}</h3>
+                <form onsubmit={saveProfile} class="space-y-3" novalidate>
+                    <Field label={p.nameLabel} for="account-name">
+                        <input
+                            id="account-name"
+                            type="text"
+                            autocomplete="name"
+                            placeholder={p.namePlaceholder}
+                            bind:value={nameInput}
+                            oninput={() => (profileSaved = false)}
+                            class={inputClass}
+                        />
+                    </Field>
+                    <Field label={p.emailLabel} for="account-email">
+                        <input
+                            id="account-email"
+                            type="email"
+                            autocomplete="email"
+                            placeholder={p.emailPlaceholder}
+                            bind:value={emailInput}
+                            oninput={() => (profileSaved = false)}
+                            class={inputClass}
+                        />
+                    </Field>
+                    <div class="flex items-center gap-2">
+                        <Button type="submit" variant="secondary" size="sm" disabled={savingProfile}>
+                            {#if profileSaved}<Check class="size-3.5 text-ok" />{p.profileSaved}{:else}{p.saveProfile}{/if}
+                        </Button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- パスキー管理（複数追加・既存パスキーの紐づけ） -->
+            <section class="dash-rule space-y-3 border-t pt-5">
+                <h3 class="text-[13px] font-semibold">{p.passkeysTitle}</h3>
+
+                {#if passkeyError}
+                    <Notice tone="danger" icon={CircleAlert}>{pk.errors[errorKey[passkeyError]]}</Notice>
+                {/if}
+                {#if passkeyAdded}
+                    <Notice tone="ok" icon={Check}>{p.passkeyAdded}</Notice>
+                {/if}
+
+                {#if session.passkeys.length > 0}
+                    <ul class="divide-y divide-rule rounded-lg border border-rule bg-paper">
+                        {#each session.passkeys as entry (entry.prfHash)}
+                            <li class="flex items-center justify-between gap-2 px-3 py-2.5">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <Fingerprint class="size-4 shrink-0 text-ink-3" />
+                                    <div class="min-w-0">
+                                        <p class="truncate text-[13px] font-medium text-ink">{entry.label}</p>
+                                        <p class="text-[11.5px] text-ink-3">{formatDate(entry.createdAt)}</p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onclick={() => session.removePasskey(entry.prfHash)}
+                                    aria-label={p.removePasskey}
+                                    class="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-danger"
+                                >
+                                    <Trash2 class="size-3.5" />
+                                </button>
+                            </li>
+                        {/each}
+                    </ul>
+                {:else}
+                    <p class="text-[12.5px] text-ink-3">{p.noPasskeys}</p>
+                {/if}
+
+                {#if passkeySupported()}
+                    <input
+                        type="text"
+                        placeholder={p.passkeyLabelPlaceholder}
+                        bind:value={passkeyLabel}
+                        class={inputClass}
+                    />
+                    <div class="flex flex-wrap gap-2">
+                        <Button variant="secondary" size="sm" disabled={addingPasskey} onclick={addNewPasskey}>
+                            <Plus class="size-3.5" />{p.addNewPasskey}
+                        </Button>
+                        <Button variant="secondary" size="sm" disabled={addingPasskey} onclick={linkExistingPasskey}>
+                            <Link2 class="size-3.5" />{p.linkExistingPasskey}
+                        </Button>
+                    </div>
+                {/if}
+            </section>
+
+            <section class="dash-rule space-y-2 border-t pt-5">
                 <h3 class="text-[12.5px] font-medium text-ink-3">{p.addressLabel}</h3>
                 <HashStrip value={key.pubHex} />
                 <div class="flex flex-wrap gap-1">

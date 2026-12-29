@@ -76,7 +76,18 @@ function bufferOf(bytes: Uint8Array): ArrayBuffer {
     return copy.buffer
 }
 
-async function evaluate(allow?: ArrayBuffer, mediation?: string): Promise<Uint8Array> {
+export interface PasskeyAuthResult {
+    readonly prf: Uint8Array
+    readonly credId: string
+}
+
+function base64url(bytes: Uint8Array): string {
+    let bin = ""
+    for (const b of bytes) bin += String.fromCharCode(b)
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "")
+}
+
+async function evaluate(allow?: ArrayBuffer, mediation?: string): Promise<PasskeyAuthResult> {
     const salt = await prfSalt()
     const cred = (await navigator.credentials.get({
         ...(mediation ? { mediation: mediation as CredentialMediationRequirement } : {}),
@@ -91,21 +102,28 @@ async function evaluate(allow?: ArrayBuffer, mediation?: string): Promise<Uint8A
     if (!cred) throw new PasskeyError("cancelled")
     const prf = prfFirst(cred)
     if (!prf) throw new PasskeyError("prf-unsupported")
-    return prf
+    return { prf, credId: base64url(new Uint8Array(cred.rawId)) }
 }
 
-/* 既存のパスキーでログインし、作った秘密鍵を返す */
-export async function passkeyLogin(): Promise<string> {
+/* 既存のパスキーで認証し、PRF 出力と credential ID を返す */
+export async function passkeyAuthenticate(): Promise<PasskeyAuthResult> {
     if (!passkeySupported()) throw new PasskeyError("unsupported")
     try {
-        return await privateKeyHexFromPrf(await evaluate())
+        const res = await evaluate()
+        markKnown()
+        return res
     } catch (e) {
         throw toPasskeyError(e)
     }
 }
 
-/* 新しいパスキー（アカウント）を作り、その秘密鍵を返す */
-export async function passkeyCreate(name: string): Promise<string> {
+/* 既存のパスキーでログインし、作った秘密鍵を返す */
+export async function passkeyLogin(): Promise<string> {
+    return await privateKeyHexFromPrf((await passkeyAuthenticate()).prf)
+}
+
+/* 新しいパスキーを作り、PRF 出力と credential ID を返す */
+export async function passkeyCreateCredential(name: string): Promise<PasskeyAuthResult> {
     if (!passkeySupported()) throw new PasskeyError("unsupported")
     try {
         const salt = await prfSalt()
@@ -128,15 +146,26 @@ export async function passkeyCreate(name: string): Promise<string> {
             },
         })) as PublicKeyCredential | null
         if (!cred) throw new PasskeyError("cancelled")
+        const credId = base64url(new Uint8Array(cred.rawId))
         const direct = prfFirst(cred)
-        if (direct) return await privateKeyHexFromPrf(direct)
+        if (direct) {
+            markKnown()
+            return { prf: direct, credId }
+        }
         const ext = cred.getClientExtensionResults() as { prf?: { enabled?: boolean } }
         if (ext.prf?.enabled === false) throw new PasskeyError("prf-unsupported")
         // 作成では PRF を返さず、認証でだけ返す認証器がある
-        return await privateKeyHexFromPrf(await evaluate(cred.rawId))
+        const res = await evaluate(cred.rawId)
+        markKnown()
+        return res
     } catch (e) {
         throw toPasskeyError(e)
     }
+}
+
+/* 新しいパスキー（アカウント）を作り、その秘密鍵を返す */
+export async function passkeyCreate(name: string): Promise<string> {
+    return await privateKeyHexFromPrf((await passkeyCreateCredential(name)).prf)
 }
 
 /* このブラウザで一度パスキーが使えた印。次からはログインに直行する */
@@ -172,33 +201,36 @@ async function immediateGetSupported(): Promise<boolean> {
  * 1 つのボタンで、既存のパスキーでログインし、無ければ（または閉じられたら）その場で作る。
  * immediate に対応したブラウザでは、初めての人には作成のダイアログだけが出る
  */
-export async function passkeyContinue(): Promise<string> {
+export async function passkeyContinueAuth(): Promise<PasskeyAuthResult> {
     if (!passkeySupported()) throw new PasskeyError("unsupported")
     const known = isKnown()
     try {
-        let prf: Uint8Array
+        let auth: PasskeyAuthResult
         if (!known && (await immediateGetSupported())) {
             try {
-                prf = await evaluate(undefined, "immediate")
+                auth = await evaluate(undefined, "immediate")
             } catch (e) {
                 // 対応と言いながら受け付けない（TypeError）ブラウザでは、普通に尋ねる
                 if (!(e instanceof TypeError)) throw e
-                prf = await evaluate()
+                auth = await evaluate()
             }
         } else {
-            prf = await evaluate()
+            auth = await evaluate()
         }
-        const hex = await privateKeyHexFromPrf(prf)
         markKnown()
-        return hex
+        return auth
     } catch (e) {
         const err = toPasskeyError(e)
         if (err.code !== "cancelled" || known) throw err
     }
     const d = new Date()
-    const hex = await passkeyCreate(
+    const auth = await passkeyCreateCredential(
         `PrintHash ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
     )
     markKnown()
-    return hex
+    return auth
+}
+
+export async function passkeyContinue(): Promise<string> {
+    return await privateKeyHexFromPrf((await passkeyContinueAuth()).prf)
 }

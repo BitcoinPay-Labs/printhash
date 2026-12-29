@@ -38,6 +38,17 @@
 
         <div class="ml-auto flex items-center gap-1.5">
             {#if session.key}
+                <button
+                    type="button"
+                    onclick={() => (session.keyPanelOpen = true)}
+                    aria-label={i18n.t.nav.keyChip(session.profile.name || session.key.fp)}
+                    class="hidden h-9 items-center gap-2 rounded-full bg-raised px-3 text-[13px] font-medium text-ink shadow-1 transition-colors hover:bg-hover sm:inline-flex"
+                >
+                    <span class="grid size-5 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-ink-2">
+                        {(session.profile.name || session.profile.email || session.key.fp).slice(0, 1).toUpperCase()}
+                    </span>
+                    <span class="max-w-28 truncate">{session.profile.name || session.key.fp}</span>
+                </button>
                 <PublicKeyChip value={session.key.pubHex} class="hidden sm:inline-flex" />
             {/if}
             <LocaleToggle class="hidden sm:inline-flex" />

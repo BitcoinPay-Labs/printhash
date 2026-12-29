@@ -169,6 +169,7 @@ export function createRuntime(o: RuntimeOptions): RelayRuntime {
     const app = createHttpApp({
         relay: () => relay,
         ready: ensureStarted,
+        db,
         identifier,
         limiter,
         mock: chain === null ? null : () => chain as MockChain,

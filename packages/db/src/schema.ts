@@ -79,4 +79,23 @@ export const SCHEMA: readonly string[] = [
         txid TEXT NOT NULL,
         PRIMARY KEY (kind, txid)
     )`,
+    // 暗号化済みのパスキーとアカウントの紐づけ。サーバーは平文の秘密鍵を見ない
+    `CREATE TABLE IF NOT EXISTS passkey_link (
+        prf_hash TEXT NOT NULL,
+        pub_hex TEXT NOT NULL,
+        cred_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        wrapped_priv TEXT NOT NULL,
+        iv TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (prf_hash, pub_hex)
+    )`,
+    "CREATE INDEX IF NOT EXISTS passkey_link_pub ON passkey_link (pub_hex)",
+    // 暗号化済みのアカウント情報（名前・メールアドレス）
+    `CREATE TABLE IF NOT EXISTS account_profile (
+        pub_hex TEXT PRIMARY KEY,
+        enc_profile TEXT NOT NULL,
+        iv TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    )`,
 ]

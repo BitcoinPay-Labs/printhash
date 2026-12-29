@@ -2,6 +2,7 @@
 // クライアントごとの制限、IP を書かないログ
 
 import { fromHex } from "@printhash/bsc"
+import type { RelayDb } from "@printhash/db"
 import { ErrorCode, errorBody, isRelayError, RelayError } from "@printhash/error"
 import { type Logger, logAccess } from "@printhash/log"
 import { type Context, Hono } from "hono"
@@ -21,6 +22,7 @@ export interface HttpDeps {
     readonly relay: () => Relay
     /** 起動を待つ。失敗したら投げる */
     readonly ready: () => Promise<void>
+    readonly db?: RelayDb
     readonly identifier: Identifier
     readonly limiter: Limiter
     /** NETWORK=mock のときだけ。POST /v1/mock/inject を有効にする */
@@ -105,6 +107,14 @@ export function decodeRawTx(s: string): Uint8Array {
 export function hash64(v: string | undefined): string {
     const s = (v ?? "").toLowerCase()
     if (!/^[0-9a-f]{64}$/.test(s)) throw new RelayError(ErrorCode.BadShape, "expected a 64-character hex hash")
+    return s
+}
+
+/** 圧縮公開鍵（02/03 で始まる 66 桁の 16 進） */
+export function pubkey66(v: string | undefined): string {
+    const s = (v ?? "").toLowerCase()
+    if (!/^0[23][0-9a-f]{64}$/.test(s))
+        throw new RelayError(ErrorCode.BadShape, "expected a 66-character compressed public key")
     return s
 }
 
@@ -252,6 +262,91 @@ export function createHttpApp(d: HttpDeps): Hono<Env> {
         const r = await ready()
         return json(200, await r.reader.chainTip(ctxOf(c), quota(c)), { "Cache-Control": "no-store" })
     })
+
+    if (d.db !== undefined) {
+        const db = d.db
+
+        route("GET", "/v1/vault/passkey/:prfHash", async (c) => {
+            allow(c, "read")
+            const prfHash = hash64(c.req.param("prfHash"))
+            const links = db.passkeyLinksByPrfHash(prfHash)
+            const profiles: Record<string, { encProfile: string; iv: string; updatedAt: number }> = {}
+            for (const link of links) {
+                const p = db.accountProfile(link.pubHex)
+                if (p !== null) profiles[link.pubHex] = { encProfile: p.encProfile, iv: p.iv, updatedAt: p.updatedAt }
+            }
+            return json(200, { links, profiles }, { "Cache-Control": "no-store" })
+        })
+
+        route("GET", "/v1/vault/account/:pubHex", async (c) => {
+            allow(c, "read")
+            const pubHex = pubkey66(c.req.param("pubHex"))
+            const passkeys = db.passkeyLinksByPubHex(pubHex).map((l) => ({
+                prfHash: l.prfHash,
+                credId: l.credId,
+                label: l.label,
+                createdAt: l.createdAt,
+            }))
+            const p = db.accountProfile(pubHex)
+            const profile = p ? { encProfile: p.encProfile, iv: p.iv, updatedAt: p.updatedAt } : null
+            return json(200, { passkeys, profile }, { "Cache-Control": "no-store" })
+        })
+
+        route("POST", "/v1/vault/passkey", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const prfHash = hash64(optString(body, "prfHash") ?? undefined)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const credId = optString(body, "credId") ?? ""
+            const label = (optString(body, "label") ?? "").slice(0, 120)
+            const wrappedPriv = optString(body, "wrappedPriv")
+            const iv = optString(body, "iv")
+            if (
+                wrappedPriv === null ||
+                iv === null ||
+                wrappedPriv.length === 0 ||
+                wrappedPriv.length > 512 ||
+                iv.length === 0 ||
+                iv.length > 64 ||
+                credId.length > 512
+            ) {
+                throw new RelayError(ErrorCode.BadShape, "invalid passkey link payload")
+            }
+            const createdAt = d.now()
+            db.upsertPasskeyLink({ prfHash, pubHex, credId, label, wrappedPriv, iv, createdAt })
+            return json(200, { ok: true, createdAt }, { "Cache-Control": "no-store" })
+        })
+
+        route("POST", "/v1/vault/passkey/delete", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const prfHash = hash64(optString(body, "prfHash") ?? undefined)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const deleted = db.deletePasskeyLink(prfHash, pubHex)
+            return json(200, { ok: true, deleted }, { "Cache-Control": "no-store" })
+        })
+
+        route("POST", "/v1/vault/profile", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const encProfile = optString(body, "encProfile")
+            const iv = optString(body, "iv")
+            if (
+                encProfile === null ||
+                iv === null ||
+                encProfile.length === 0 ||
+                encProfile.length > 4096 ||
+                iv.length === 0 ||
+                iv.length > 64
+            ) {
+                throw new RelayError(ErrorCode.BadShape, "invalid profile payload")
+            }
+            const updatedAt = d.now()
+            db.upsertAccountProfile({ pubHex, encProfile, iv, updatedAt })
+            return json(200, { ok: true, updatedAt }, { "Cache-Control": "no-store" })
+        })
+    }
 
     const mock = d.mock
     if (mock !== null) {

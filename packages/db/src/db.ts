@@ -60,6 +60,23 @@ export interface MockSpenderRow {
 
 export type MockFlagKind = "rejected" | "woc_fail"
 
+export interface PasskeyLinkRow {
+    readonly prfHash: string
+    readonly pubHex: string
+    readonly credId: string
+    readonly label: string
+    readonly wrappedPriv: string
+    readonly iv: string
+    readonly createdAt: number
+}
+
+export interface AccountProfileRow {
+    readonly pubHex: string
+    readonly encProfile: string
+    readonly iv: string
+    readonly updatedAt: number
+}
+
 /** 検証済み生 Tx のキャッシュの上限（バイト） */
 export const RAW_CACHE_MAX_BYTES = 64 * 1024 * 1024
 
@@ -403,6 +420,99 @@ export class RelayDb {
     mockSetFlag(kind: MockFlagKind, txid: string, on: boolean): void {
         if (on) this.sql.exec("INSERT OR IGNORE INTO mock_flag (kind, txid) VALUES (?, ?)", kind, txid)
         else this.sql.exec("DELETE FROM mock_flag WHERE kind = ? AND txid = ?", kind, txid)
+    }
+
+    // ---- vault (passkey_link / account_profile)
+
+    upsertPasskeyLink(row: PasskeyLinkRow): void {
+        this.sql.exec(
+            `INSERT INTO passkey_link (prf_hash, pub_hex, cred_id, label, wrapped_priv, iv, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(prf_hash, pub_hex) DO UPDATE SET
+                cred_id = excluded.cred_id,
+                label = excluded.label,
+                wrapped_priv = excluded.wrapped_priv,
+                iv = excluded.iv`,
+            row.prfHash,
+            row.pubHex,
+            row.credId,
+            row.label,
+            row.wrappedPriv,
+            row.iv,
+            row.createdAt,
+        )
+    }
+
+    deletePasskeyLink(prfHash: string, pubHex: string): boolean {
+        const before = this.sql
+            .exec("SELECT 1 AS x FROM passkey_link WHERE prf_hash = ? AND pub_hex = ?", prfHash, pubHex)
+            .toArray().length
+        if (before === 0) return false
+        this.sql.exec("DELETE FROM passkey_link WHERE prf_hash = ? AND pub_hex = ?", prfHash, pubHex)
+        return true
+    }
+
+    passkeyLinksByPrfHash(prfHash: string): PasskeyLinkRow[] {
+        return this.sql
+            .exec(
+                "SELECT prf_hash, pub_hex, cred_id, label, wrapped_priv, iv, created_at FROM passkey_link WHERE prf_hash = ? ORDER BY created_at ASC",
+                prfHash,
+            )
+            .toArray()
+            .map(passkeyLinkRow)
+    }
+
+    passkeyLinksByPubHex(pubHex: string): PasskeyLinkRow[] {
+        return this.sql
+            .exec(
+                "SELECT prf_hash, pub_hex, cred_id, label, wrapped_priv, iv, created_at FROM passkey_link WHERE pub_hex = ? ORDER BY created_at ASC",
+                pubHex,
+            )
+            .toArray()
+            .map(passkeyLinkRow)
+    }
+
+    upsertAccountProfile(row: AccountProfileRow): void {
+        this.sql.exec(
+            `INSERT INTO account_profile (pub_hex, enc_profile, iv, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(pub_hex) DO UPDATE SET
+                enc_profile = excluded.enc_profile,
+                iv = excluded.iv,
+                updated_at = excluded.updated_at`,
+            row.pubHex,
+            row.encProfile,
+            row.iv,
+            row.updatedAt,
+        )
+    }
+
+    accountProfile(pubHex: string): AccountProfileRow | null {
+        const r = this.sql
+            .exec("SELECT pub_hex, enc_profile, iv, updated_at FROM account_profile WHERE pub_hex = ?", pubHex)
+            .toArray()[0]
+        return r ? accountProfileRow(r) : null
+    }
+}
+
+function passkeyLinkRow(r: SqlRow): PasskeyLinkRow {
+    return {
+        prfHash: asText(r.prf_hash),
+        pubHex: asText(r.pub_hex),
+        credId: asText(r.cred_id),
+        label: asText(r.label),
+        wrappedPriv: asText(r.wrapped_priv),
+        iv: asText(r.iv),
+        createdAt: asNumber(r.created_at),
+    }
+}
+
+function accountProfileRow(r: SqlRow): AccountProfileRow {
+    return {
+        pubHex: asText(r.pub_hex),
+        encProfile: asText(r.enc_profile),
+        iv: asText(r.iv),
+        updatedAt: asNumber(r.updated_at),
     }
 }
 
