@@ -10,8 +10,8 @@
         "preview": "vite preview",
         "prepare": "svelte-kit sync || echo ''",
         "check:types": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-        "deploy": "pnpm run build && wrangler deploy",
-        "deploy:check": "pnpm run build && wrangler deploy --dry-run",
+        "deploy": "PUBLIC_PRINTHASH_NETWORK=test pnpm run build && wrangler deploy",
+        "deploy:check": "PUBLIC_PRINTHASH_NETWORK=test pnpm run build && wrangler deploy --dry-run",
         "dev:relay": "wrangler dev -c wrangler.relay.jsonc --port 8787",
         "test": "vitest run"
     },
