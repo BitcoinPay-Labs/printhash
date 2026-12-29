@@ -289,7 +289,9 @@ export function createHttpApp(d: HttpDeps): Hono<Env> {
             }))
             const p = db.accountProfile(pubHex)
             const profile = p ? { encProfile: p.encProfile, iv: p.iv, updatedAt: p.updatedAt } : null
-            return json(200, { passkeys, profile }, { "Cache-Control": "no-store" })
+            const ct = db.accountContacts(pubHex)
+            const contacts = ct ? { encContacts: ct.encContacts, iv: ct.iv, updatedAt: ct.updatedAt } : null
+            return json(200, { passkeys, profile, contacts }, { "Cache-Control": "no-store" })
         })
 
         route("POST", "/v1/vault/passkey", async (c) => {
@@ -344,6 +346,27 @@ export function createHttpApp(d: HttpDeps): Hono<Env> {
             }
             const updatedAt = d.now()
             db.upsertAccountProfile({ pubHex, encProfile, iv, updatedAt })
+            return json(200, { ok: true, updatedAt }, { "Cache-Control": "no-store" })
+        })
+
+        route("POST", "/v1/vault/contacts", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const encContacts = optString(body, "encContacts")
+            const iv = optString(body, "iv")
+            if (
+                encContacts === null ||
+                iv === null ||
+                encContacts.length === 0 ||
+                encContacts.length > 262_144 ||
+                iv.length === 0 ||
+                iv.length > 64
+            ) {
+                throw new RelayError(ErrorCode.BadShape, "invalid contacts payload")
+            }
+            const updatedAt = d.now()
+            db.upsertAccountContacts({ pubHex, encContacts, iv, updatedAt })
             return json(200, { ok: true, updatedAt }, { "Cache-Control": "no-store" })
         })
     }

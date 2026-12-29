@@ -4,11 +4,15 @@
      * 公開鍵が正しくても別人のものかもしれないので、指紋を大きく出して別の経路での照合を促す
      */
     import CalendarClock from "@lucide/svelte/icons/calendar-clock"
+    import Check from "@lucide/svelte/icons/check"
     import Fingerprint from "@lucide/svelte/icons/fingerprint"
     import Info from "@lucide/svelte/icons/info"
     import ShieldAlert from "@lucide/svelte/icons/shield-alert"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
-    import { fp, fpLong, Locale as DocLocale, NAME_MAX_CHARS, parseCounterpartyPub } from "@printhash/bsc"
+    import UserPlus from "@lucide/svelte/icons/user-plus"
+    import Users from "@lucide/svelte/icons/users"
+    import { fp, fpLong, Locale as DocLocale, NAME_MAX_CHARS, parseCounterpartyPub, toHex } from "@printhash/bsc"
+    import Button from "#lib/components/ui/Button.svelte"
     import Field from "#lib/components/ui/Field.svelte"
     import Notice from "#lib/components/ui/Notice.svelte"
     import Segmented from "#lib/components/ui/Segmented.svelte"
@@ -19,14 +23,42 @@
     import { updateDraft } from "#lib/new/draft-store.js"
     import { newContract } from "#lib/new/state.svelte.js"
     import { session } from "#lib/session.svelte.js"
+    import type { ContactEntry } from "#lib/vault.js"
 
     let { nowSec }: { nowSec: number } = $props()
 
     const p = $derived(i18n.t.newContract.party)
     const draft = $derived(newContract.draft)
     let touched = $state(false)
+    let savingContact = $state(false)
 
     const parsed = $derived(parseCounterpartyPub(draft.counterpartyInput, session.key?.pub33))
+    const parsedHex = $derived(parsed.ok ? toHex(parsed.value.pub33) : null)
+    const selectableContacts = $derived(session.contacts.filter((c) => c.pubHex !== "" || c.name !== ""))
+    const alreadyInContacts = $derived(
+        parsedHex !== null && session.contacts.some((c) => c.pubHex === parsedHex),
+    )
+
+    function applyContact(contact: ContactEntry) {
+        updateDraft((d) => ({
+            ...d,
+            counterpartyInput: contact.pubHex || d.counterpartyInput,
+            counterpartyName: contact.name || d.counterpartyName,
+        }))
+    }
+
+    async function saveCurrentAsContact() {
+        if (!parsedHex || savingContact) return
+        savingContact = true
+        try {
+            await session.upsertContact({
+                name: draft.counterpartyName.trim(),
+                pubHex: parsedHex,
+            })
+        } finally {
+            savingContact = false
+        }
+    }
     const pubError = $derived(
         parsed.ok || (!touched && parsed.error.code === "EMPTY") ? null : i18n.t.pubErrors[parsed.error.code],
     )
@@ -59,6 +91,38 @@
     <div class="min-w-0 space-y-8">
         <!-- 公開鍵 -->
         <section class="space-y-4">
+            {#if selectableContacts.length > 0}
+                <div class="space-y-2">
+                    <p class="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2">
+                        <Users class="size-3.5 text-ink-3" />{p.pickContact}
+                    </p>
+                    <div class="flex flex-wrap gap-1.5">
+                        {#each selectableContacts as contact (contact.id)}
+                            {@const label =
+                                contact.name ||
+                                contact.company ||
+                                contact.email ||
+                                `${contact.pubHex.slice(0, 10)}…`}
+                            {@const selected = parsedHex !== null && contact.pubHex === parsedHex}
+                            <button
+                                type="button"
+                                onclick={() => applyContact(contact)}
+                                class="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors {selected
+                                    ? 'border-ink bg-ink text-paper'
+                                    : 'border-rule-strong bg-raised text-ink hover:bg-hover'}"
+                            >
+                                <span class="truncate">{label}</span>
+                                {#if contact.company && contact.name}
+                                    <span class="truncate text-[11.5px] {selected ? 'text-paper/75' : 'text-ink-3'}"
+                                        >{contact.company}</span
+                                    >
+                                {/if}
+                            </button>
+                        {/each}
+                    </div>
+                </div>
+            {/if}
+
             <Field label={p.pubLabel} for="party-pub" error={isWif ? null : pubError}>
                 <textarea
                     id="party-pub"
@@ -102,6 +166,22 @@
                     <p class="mt-4 flex items-start gap-2 border-t border-note/20 pt-3 text-[12.5px] leading-relaxed text-ink-2">
                         <TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-warn" />{p.fpLongCheck}
                     </p>
+                </div>
+                <div class="flex items-center">
+                    {#if alreadyInContacts}
+                        <span class="inline-flex items-center gap-1.5 text-[12.5px] text-ink-3">
+                            <Check class="size-3.5 text-ok" />{p.savedAsContact}
+                        </span>
+                    {:else}
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={savingContact}
+                            onclick={saveCurrentAsContact}
+                        >
+                            <UserPlus class="size-3.5" />{p.saveAsContact}
+                        </Button>
+                    {/if}
                 </div>
             {/if}
         </section>

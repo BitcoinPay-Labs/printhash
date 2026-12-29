@@ -15,9 +15,13 @@ import {
 } from "./session.js"
 import {
     type AccountProfile,
+    type ContactEntry,
+    type ContactInput,
     EMPTY_PROFILE,
     loadAccountVault,
+    newContactId,
     type PasskeyEntry,
+    saveAccountContacts,
     saveAccountProfile,
     unlinkPasskeyFromAccount,
 } from "./vault.js"
@@ -31,6 +35,7 @@ class Session {
     keyPanelOpen = $state(false)
     profile = $state<AccountProfile>(EMPTY_PROFILE)
     passkeys = $state<PasskeyEntry[]>([])
+    contacts = $state<ContactEntry[]>([])
     vaultLoading = $state(false)
     private loadedPubHex: string | null = null
 
@@ -61,12 +66,14 @@ class Session {
                     this.loadedPubHex = s.key.pubHex
                     this.profile = EMPTY_PROFILE
                     this.passkeys = []
+                    this.contacts = []
                     void this.refreshVault()
                 }
             } else {
                 this.loadedPubHex = null
                 this.profile = EMPTY_PROFILE
                 this.passkeys = []
+                this.contacts = []
             }
         })
         const stopTabs = syncSessionAcrossTabs()
@@ -86,6 +93,7 @@ class Session {
             if (!isSessionCurrent(cap)) return
             this.profile = loaded.profile
             this.passkeys = loaded.passkeys
+            this.contacts = loaded.contacts
         } finally {
             if (isSessionCurrent(cap)) this.vaultLoading = false
         }
@@ -110,6 +118,40 @@ class Session {
         this.passkeys = this.passkeys.filter((p) => p.prfHash !== prfHash)
     }
 
+    async upsertContact(input: ContactInput, id?: string): Promise<ContactEntry | null> {
+        const key = this.key
+        const cap = captureSession()
+        if (!key || !cap) return null
+        const now = Date.now()
+        const existing = id ? this.contacts.find((c) => c.id === id) : undefined
+        const entry: ContactEntry = {
+            id: existing ? existing.id : newContactId(),
+            name: (input.name ?? "").trim(),
+            company: (input.company ?? "").trim(),
+            email: (input.email ?? "").trim(),
+            pubHex: (input.pubHex ?? "").trim().toLowerCase(),
+            note: (input.note ?? "").trim(),
+            createdAt: existing ? existing.createdAt : now,
+            updatedAt: now,
+        }
+        const next = existing ? this.contacts.map((c) => (c.id === existing.id ? entry : c)) : [entry, ...this.contacts]
+        const saved = await saveAccountContacts(key, next)
+        if (!isSessionCurrent(cap)) return null
+        this.contacts = saved
+        return entry
+    }
+
+    async removeContact(id: string): Promise<boolean> {
+        const key = this.key
+        const cap = captureSession()
+        if (!key || !cap) return false
+        const next = this.contacts.filter((c) => c.id !== id)
+        const saved = await saveAccountContacts(key, next)
+        if (!isSessionCurrent(cap)) return false
+        this.contacts = saved
+        return true
+    }
+
     logout(): boolean {
         const done = endSession()
         if (done) {
@@ -117,6 +159,7 @@ class Session {
             this.loadedPubHex = null
             this.profile = EMPTY_PROFILE
             this.passkeys = []
+            this.contacts = []
         }
         return done
     }

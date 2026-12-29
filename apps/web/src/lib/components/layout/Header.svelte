@@ -13,6 +13,7 @@
     const nav = $derived([
         { href: "/new", label: i18n.t.nav.newContract },
         { href: "/dashboard", label: i18n.t.nav.dashboard },
+        { href: "/contacts", label: i18n.t.nav.contacts },
     ])
 </script>
 

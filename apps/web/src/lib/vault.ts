@@ -34,6 +34,31 @@ export interface StoredEncryptedProfile {
     readonly updatedAt: number
 }
 
+export interface ContactEntry {
+    readonly id: string
+    readonly name: string
+    readonly company: string
+    readonly email: string
+    readonly pubHex: string
+    readonly note: string
+    readonly createdAt: number
+    readonly updatedAt: number
+}
+
+export interface ContactInput {
+    readonly name?: string
+    readonly company?: string
+    readonly email?: string
+    readonly pubHex?: string
+    readonly note?: string
+}
+
+export interface StoredEncryptedContacts {
+    readonly encContacts: string
+    readonly iv: string
+    readonly updatedAt: number
+}
+
 export interface ResolvedPasskeyAccount {
     readonly privHex: string
     readonly pubHex: string
@@ -51,6 +76,7 @@ export interface VaultOptions {
 interface LocalVaultData {
     links: StoredPasskeyLink[]
     profiles: Record<string, StoredEncryptedProfile>
+    contacts: Record<string, StoredEncryptedContacts>
 }
 
 const enc = new TextEncoder()
@@ -121,6 +147,38 @@ async function deriveProfileKey(priv32: Uint8Array): Promise<CryptoKey> {
     return importAesKey(await sha256(enc.encode("PrintHash/account/profile/v1"), priv32))
 }
 
+async function deriveContactsKey(priv32: Uint8Array): Promise<CryptoKey> {
+    return importAesKey(await sha256(enc.encode("PrintHash/account/contacts/v1"), priv32))
+}
+
+export function newContactId(): string {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID()
+    return toHex(crypto.getRandomValues(new Uint8Array(16)))
+}
+
+export function hasContactContent(input: ContactInput): boolean {
+    return Boolean(
+        input.name?.trim() ||
+            input.company?.trim() ||
+            input.email?.trim() ||
+            input.pubHex?.trim() ||
+            input.note?.trim(),
+    )
+}
+
+function normalizeContact(raw: Partial<ContactEntry>): ContactEntry | null {
+    const id = typeof raw.id === "string" && raw.id.trim() !== "" ? raw.id.trim() : null
+    if (!id) return null
+    const name = typeof raw.name === "string" ? raw.name.trim() : ""
+    const company = typeof raw.company === "string" ? raw.company.trim() : ""
+    const email = typeof raw.email === "string" ? raw.email.trim() : ""
+    const pubHex = typeof raw.pubHex === "string" ? raw.pubHex.trim().toLowerCase() : ""
+    const note = typeof raw.note === "string" ? raw.note.trim() : ""
+    const createdAt = typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt) ? raw.createdAt : 0
+    const updatedAt = typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt) ? raw.updatedAt : createdAt
+    return { id, name, company, email, pubHex, note, createdAt, updatedAt }
+}
+
 export async function wrapPrivateKey(
     priv32: Uint8Array,
     prf: Uint8Array,
@@ -188,17 +246,58 @@ export async function decryptProfile(
     }
 }
 
+export async function encryptContacts(
+    contacts: readonly ContactEntry[],
+    priv32: Uint8Array,
+): Promise<{ encContacts: string; iv: string }> {
+    const key = await deriveContactsKey(priv32)
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const payload = enc.encode(JSON.stringify(contacts))
+    const ct = new Uint8Array(
+        await crypto.subtle.encrypt({ name: "AES-GCM", iv: toArrayBuffer(iv) }, key, toArrayBuffer(payload)),
+    )
+    return { encContacts: toBase64(ct), iv: toBase64(iv) }
+}
+
+export async function decryptContacts(
+    encContacts: string,
+    ivStr: string,
+    priv32: Uint8Array,
+): Promise<ContactEntry[] | null> {
+    const ct = fromBase64(encContacts)
+    const iv = fromBase64(ivStr)
+    if (!ct || !iv || iv.length !== 12) return null
+    try {
+        const key = await deriveContactsKey(priv32)
+        const plain = new Uint8Array(
+            await crypto.subtle.decrypt({ name: "AES-GCM", iv: toArrayBuffer(iv) }, key, toArrayBuffer(ct)),
+        )
+        const parsed = JSON.parse(dec.decode(plain)) as unknown
+        if (!Array.isArray(parsed)) return null
+        const out: ContactEntry[] = []
+        for (const item of parsed) {
+            if (typeof item !== "object" || item === null) continue
+            const c = normalizeContact(item as Partial<ContactEntry>)
+            if (c) out.push(c)
+        }
+        return out
+    } catch {
+        return null
+    }
+}
+
 function readLocal(storage: KeyValueStorage | null): LocalVaultData {
-    if (!storage) return { links: [], profiles: {} }
+    if (!storage) return { links: [], profiles: {}, contacts: {} }
     try {
         const raw = storage.getItem(VAULT_STORAGE_KEY)
-        if (!raw) return { links: [], profiles: {} }
+        if (!raw) return { links: [], profiles: {}, contacts: {} }
         const parsed = JSON.parse(raw) as Partial<LocalVaultData>
         const links = Array.isArray(parsed.links) ? parsed.links : []
         const profiles = parsed.profiles && typeof parsed.profiles === "object" ? parsed.profiles : {}
-        return { links, profiles }
+        const contacts = parsed.contacts && typeof parsed.contacts === "object" ? parsed.contacts : {}
+        return { links, profiles, contacts }
     } catch {
-        return { links: [], profiles: {} }
+        return { links: [], profiles: {}, contacts: {} }
     }
 }
 
@@ -228,6 +327,12 @@ function deleteLocalLink(storage: KeyValueStorage | null, prfHash: string, pubHe
 function upsertLocalProfile(storage: KeyValueStorage | null, pubHex: string, p: StoredEncryptedProfile): void {
     const data = readLocal(storage)
     data.profiles[pubHex] = p
+    writeLocal(storage, data)
+}
+
+function upsertLocalContacts(storage: KeyValueStorage | null, pubHex: string, c: StoredEncryptedContacts): void {
+    const data = readLocal(storage)
+    data.contacts[pubHex] = c
     writeLocal(storage, data)
 }
 
@@ -293,7 +398,11 @@ async function deleteRemoteLink(f: typeof globalThis.fetch | null, prfHash: stri
 async function fetchRemoteAccount(
     f: typeof globalThis.fetch | null,
     pubHex: string,
-): Promise<{ passkeys: PasskeyEntry[]; profile: StoredEncryptedProfile | null } | null> {
+): Promise<{
+    passkeys: PasskeyEntry[]
+    profile: StoredEncryptedProfile | null
+    contacts: StoredEncryptedContacts | null
+} | null> {
     if (!f) return null
     try {
         const res = await f(`/v1/vault/account/${pubHex}`, { cache: "no-store" })
@@ -301,10 +410,12 @@ async function fetchRemoteAccount(
         const body = (await res.json()) as {
             passkeys?: PasskeyEntry[]
             profile?: StoredEncryptedProfile | null
+            contacts?: StoredEncryptedContacts | null
         }
         return {
             passkeys: Array.isArray(body.passkeys) ? body.passkeys : [],
             profile: body.profile ?? null,
+            contacts: body.contacts ?? null,
         }
     } catch {
         return null
@@ -323,6 +434,24 @@ async function pushRemoteProfile(
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ pubHex, encProfile, iv }),
+        })
+    } catch {
+        // オフラインでもローカルに保存済み
+    }
+}
+
+async function pushRemoteContacts(
+    f: typeof globalThis.fetch | null,
+    pubHex: string,
+    encContacts: string,
+    iv: string,
+): Promise<void> {
+    if (!f) return
+    try {
+        await f("/v1/vault/contacts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pubHex, encContacts, iv }),
         })
     } catch {
         // オフラインでもローカルに保存済み
@@ -506,7 +635,11 @@ export async function unlinkPasskeyFromAccount(
 export async function loadAccountVault(
     key: { readonly priv32: Uint8Array; readonly pubHex: string },
     opts: VaultOptions = {},
-): Promise<{ readonly profile: AccountProfile; readonly passkeys: PasskeyEntry[] }> {
+): Promise<{
+    readonly profile: AccountProfile
+    readonly passkeys: PasskeyEntry[]
+    readonly contacts: ContactEntry[]
+}> {
     const storage = opts.storage === undefined ? defaultStorage() : opts.storage
     const f = opts.fetch === undefined ? defaultFetch() : opts.fetch
 
@@ -535,9 +668,17 @@ export async function loadAccountVault(
     const chosen = remoteP && (!localP || remoteP.updatedAt >= localP.updatedAt) ? remoteP : localP
     if (remoteP) upsertLocalProfile(storage, key.pubHex, remoteP)
 
+    const localC = local.contacts[key.pubHex] ?? null
+    const remoteC = remote?.contacts ?? null
+    const chosenC = remoteC && (!localC || remoteC.updatedAt >= localC.updatedAt) ? remoteC : localC
+    if (remoteC && (!localC || remoteC.updatedAt >= localC.updatedAt)) {
+        upsertLocalContacts(storage, key.pubHex, remoteC)
+    }
+
     const profile = (chosen ? await decryptProfile(chosen.encProfile, chosen.iv, key.priv32) : null) ?? EMPTY_PROFILE
+    const contacts = (chosenC ? await decryptContacts(chosenC.encContacts, chosenC.iv, key.priv32) : null) ?? []
     const passkeys = Array.from(passkeyMap.values()).sort((a, b) => a.createdAt - b.createdAt)
-    return { profile, passkeys }
+    return { profile, passkeys, contacts }
 }
 
 export async function saveAccountProfile(
@@ -558,5 +699,30 @@ export async function saveAccountProfile(
     }
     upsertLocalProfile(storage, key.pubHex, stored)
     await pushRemoteProfile(f, key.pubHex, encrypted.encProfile, encrypted.iv)
+    return clean
+}
+
+export async function saveAccountContacts(
+    key: { readonly priv32: Uint8Array; readonly pubHex: string },
+    contacts: readonly ContactEntry[],
+    opts: VaultOptions = {},
+): Promise<ContactEntry[]> {
+    const storage = opts.storage === undefined ? defaultStorage() : opts.storage
+    const f = opts.fetch === undefined ? defaultFetch() : opts.fetch
+    const now = opts.now ?? Date.now
+
+    const clean: ContactEntry[] = []
+    for (const item of contacts) {
+        const c = normalizeContact(item)
+        if (c) clean.push(c)
+    }
+    const encrypted = await encryptContacts(clean, key.priv32)
+    const stored: StoredEncryptedContacts = {
+        encContacts: encrypted.encContacts,
+        iv: encrypted.iv,
+        updatedAt: now(),
+    }
+    upsertLocalContacts(storage, key.pubHex, stored)
+    await pushRemoteContacts(f, key.pubHex, encrypted.encContacts, encrypted.iv)
     return clean
 }

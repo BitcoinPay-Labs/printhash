@@ -50,8 +50,15 @@
         const to = inviteTarget(window.location.search)
         if (to !== null) {
             setPrefillTo(to)
-            if (newContractStore.getState().draft.counterpartyInput === "")
-                updateDraft((d) => ({ ...d, counterpartyInput: to }))
+            const matched = session.contacts.find((c) => c.pubHex === to.toLowerCase())
+            const current = newContractStore.getState().draft
+            if (current.counterpartyInput === "" || (matched?.name && current.counterpartyName === "")) {
+                updateDraft((d) => ({
+                    ...d,
+                    counterpartyInput: d.counterpartyInput === "" ? to : d.counterpartyInput,
+                    counterpartyName: d.counterpartyName === "" && matched?.name ? matched.name : d.counterpartyName,
+                }))
+            }
         }
     })
 

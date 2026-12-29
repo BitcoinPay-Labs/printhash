@@ -77,6 +77,13 @@ export interface AccountProfileRow {
     readonly updatedAt: number
 }
 
+export interface AccountContactsRow {
+    readonly pubHex: string
+    readonly encContacts: string
+    readonly iv: string
+    readonly updatedAt: number
+}
+
 /** 検証済み生 Tx のキャッシュの上限（バイト） */
 export const RAW_CACHE_MAX_BYTES = 64 * 1024 * 1024
 
@@ -493,6 +500,28 @@ export class RelayDb {
             .toArray()[0]
         return r ? accountProfileRow(r) : null
     }
+
+    upsertAccountContacts(row: AccountContactsRow): void {
+        this.sql.exec(
+            `INSERT INTO account_contacts (pub_hex, enc_contacts, iv, updated_at)
+             VALUES (?, ?, ?, ?)
+             ON CONFLICT(pub_hex) DO UPDATE SET
+                enc_contacts = excluded.enc_contacts,
+                iv = excluded.iv,
+                updated_at = excluded.updated_at`,
+            row.pubHex,
+            row.encContacts,
+            row.iv,
+            row.updatedAt,
+        )
+    }
+
+    accountContacts(pubHex: string): AccountContactsRow | null {
+        const r = this.sql
+            .exec("SELECT pub_hex, enc_contacts, iv, updated_at FROM account_contacts WHERE pub_hex = ?", pubHex)
+            .toArray()[0]
+        return r ? accountContactsRow(r) : null
+    }
 }
 
 function passkeyLinkRow(r: SqlRow): PasskeyLinkRow {
@@ -511,6 +540,15 @@ function accountProfileRow(r: SqlRow): AccountProfileRow {
     return {
         pubHex: asText(r.pub_hex),
         encProfile: asText(r.enc_profile),
+        iv: asText(r.iv),
+        updatedAt: asNumber(r.updated_at),
+    }
+}
+
+function accountContactsRow(r: SqlRow): AccountContactsRow {
+    return {
+        pubHex: asText(r.pub_hex),
+        encContacts: asText(r.enc_contacts),
         iv: asText(r.iv),
         updatedAt: asNumber(r.updated_at),
     }

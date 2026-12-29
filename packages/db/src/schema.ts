@@ -98,4 +98,11 @@ export const SCHEMA: readonly string[] = [
         iv TEXT NOT NULL,
         updated_at INTEGER NOT NULL
     )`,
+    // 暗号化済みの登録契約先リスト（サーバーは平文を見ない）
+    `CREATE TABLE IF NOT EXISTS account_contacts (
+        pub_hex TEXT PRIMARY KEY,
+        enc_contacts TEXT NOT NULL,
+        iv TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+    )`,
 ]
