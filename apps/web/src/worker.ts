@@ -12,6 +12,8 @@ interface Env {
 const app = new Hono<{ Bindings: Env }>()
 
 app.all("/v1/*", (c) => forwardToRelay(c.env.RELAY, c.req.raw))
+app.all("/mcp", (c) => forwardToRelay(c.env.RELAY, c.req.raw))
+app.all("/mcp/*", (c) => forwardToRelay(c.env.RELAY, c.req.raw))
 app.all("*", (c) => sveltekit.fetch(c.req.raw, c.env, c.executionCtx))
 
 export default app

@@ -39,6 +39,6 @@ export default defineConfig({
     envPrefix: ["VITE_", "PUBLIC_"],
     server: {
         // リレーは wrangler dev（wrangler.relay.jsonc）で 8787 番に立てる
-        proxy: { "/v1": "http://127.0.0.1:8787" },
+        proxy: { "/v1": "http://127.0.0.1:8787", "/mcp": "http://127.0.0.1:8787" },
     },
 })

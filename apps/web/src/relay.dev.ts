@@ -8,7 +8,8 @@ interface Env {
 
 export default {
     fetch(request: Request, env: Env): Promise<Response> | Response {
-        if (new URL(request.url).pathname.startsWith("/v1/")) return forwardToRelay(env.RELAY, request)
+        const path = new URL(request.url).pathname
+        if (path.startsWith("/v1/") || path === "/mcp" || path.startsWith("/mcp/")) return forwardToRelay(env.RELAY, request)
         return new Response("Not Found", { status: 404 })
     },
 }

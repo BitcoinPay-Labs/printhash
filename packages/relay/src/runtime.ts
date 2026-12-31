@@ -170,6 +170,7 @@ export function createRuntime(o: RuntimeOptions): RelayRuntime {
         relay: () => relay,
         ready: ensureStarted,
         db,
+        network: config.network,
         identifier,
         limiter,
         mock: chain === null ? null : () => chain as MockChain,

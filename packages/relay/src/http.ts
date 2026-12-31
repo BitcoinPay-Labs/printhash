@@ -1,13 +1,14 @@
 // SPEC §7.1 の HTTP API（Hono）。JSON、{"error":{code,message,spendingTxid?}}、規範の HTTP ステータス、
 // クライアントごとの制限、IP を書かないログ
 
-import { fromHex } from "@printhash/bsc"
-import type { RelayDb } from "@printhash/db"
+import { type BesignNetwork, fromHex, parsePrivateKeyInput, toHex } from "@printhash/bsc"
+import type { McpApiKeyScope, RelayDb } from "@printhash/db"
 import { ErrorCode, errorBody, isRelayError, RelayError } from "@printhash/error"
 import { type Logger, logAccess } from "@printhash/log"
 import { type Context, Hono } from "hono"
 import type { ReadQuota } from "./core/reader"
 import type { Relay } from "./core/relay"
+import { generateRawApiKey, handleMcpRequest } from "./mcp"
 import { isInjectKind, type MockChain } from "./mocknet/chain"
 import type { Identifier, LimitClass, Limiter } from "./ratelimit"
 import type { Clock, Ctx } from "./util"
@@ -23,6 +24,7 @@ export interface HttpDeps {
     /** 起動を待つ。失敗したら投げる */
     readonly ready: () => Promise<void>
     readonly db?: RelayDb
+    readonly network?: BesignNetwork
     readonly identifier: Identifier
     readonly limiter: Limiter
     /** NETWORK=mock のときだけ。POST /v1/mock/inject を有効にする */
@@ -369,6 +371,77 @@ export function createHttpApp(d: HttpDeps): Hono<Env> {
             db.upsertAccountContacts({ pubHex, encContacts, iv, updatedAt })
             return json(200, { ok: true, updatedAt }, { "Cache-Control": "no-store" })
         })
+
+        // MCP API キーの管理（一覧・発行・削除）
+        route("GET", "/v1/mcp-keys/:pubHex", async (c) => {
+            allow(c, "read")
+            const pubHex = pubkey66(c.req.param("pubHex"))
+            const keys = db.listMcpApiKeysByPubHex(pubHex).map((k) => ({
+                keyHash: k.keyHash,
+                keyPrefix: k.keyPrefix,
+                label: k.label,
+                scope: k.scope,
+                createdAt: k.createdAt,
+                lastUsedAt: k.lastUsedAt,
+            }))
+            return json(200, { keys }, { "Cache-Control": "no-store" })
+        })
+
+        route("POST", "/v1/mcp-keys", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const label = (optString(body, "label") ?? "MCP").trim().slice(0, 80) || "MCP"
+            const scopeRaw = optString(body, "scope") ?? "draft"
+            const scope: McpApiKeyScope = scopeRaw === "full" ? "full" : "draft"
+            const agentWif = optString(body, "agentWif")
+            if (scope === "full") {
+                if (!agentWif) throw new RelayError(ErrorCode.BadShape, "agentWif is required for full scope")
+                const parsed = parsePrivateKeyInput(agentWif)
+                if (!parsed.ok || toHex(parsed.value.pub33) !== pubHex) {
+                    throw new RelayError(ErrorCode.BadShape, "agentWif does not match pubHex")
+                }
+            }
+            const { rawKey, keyHash, keyPrefix } = generateRawApiKey()
+            const createdAt = d.now()
+            db.insertMcpApiKey({
+                keyHash,
+                keyPrefix,
+                pubHex,
+                label,
+                scope,
+                agentWif: scope === "full" ? agentWif : null,
+                createdAt,
+                lastUsedAt: null,
+            })
+            return json(
+                200,
+                { apiKey: rawKey, keyHash, keyPrefix, label, scope, createdAt },
+                { "Cache-Control": "no-store" },
+            )
+        })
+
+        route("POST", "/v1/mcp-keys/delete", async (c) => {
+            allow(c, "write")
+            const body = await decodeBody(c.req.raw)
+            const keyHash = hash64(optString(body, "keyHash") ?? undefined)
+            const pubHex = pubkey66(optString(body, "pubHex") ?? undefined)
+            const deleted = db.deleteMcpApiKey(keyHash, pubHex)
+            return json(200, { ok: true, deleted }, { "Cache-Control": "no-store" })
+        })
+
+        // Streamable HTTP MCP エンドポイント
+        const mcpHandler = async (c: Context<Env>): Promise<Response> => {
+            c.set("route", `${c.req.method} /mcp`)
+            return handleMcpRequest(c.req.raw, {
+                relay: ready,
+                db,
+                now: d.now,
+                network: d.network ?? "test",
+            })
+        }
+        app.all("/mcp", mcpHandler)
+        app.all("/mcp/*", mcpHandler)
     }
 
     const mock = d.mock

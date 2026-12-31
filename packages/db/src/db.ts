@@ -84,6 +84,19 @@ export interface AccountContactsRow {
     readonly updatedAt: number
 }
 
+export type McpApiKeyScope = "draft" | "full"
+
+export interface McpApiKeyRow {
+    readonly keyHash: string
+    readonly keyPrefix: string
+    readonly pubHex: string
+    readonly label: string
+    readonly scope: McpApiKeyScope
+    readonly agentWif: string | null
+    readonly createdAt: number
+    readonly lastUsedAt: number | null
+}
+
 /** 検証済み生 Tx のキャッシュの上限（バイト） */
 export const RAW_CACHE_MAX_BYTES = 64 * 1024 * 1024
 
@@ -522,6 +535,54 @@ export class RelayDb {
             .toArray()[0]
         return r ? accountContactsRow(r) : null
     }
+
+    insertMcpApiKey(row: McpApiKeyRow): void {
+        this.sql.exec(
+            `INSERT INTO mcp_api_key (key_hash, key_prefix, pub_hex, label, scope, agent_wif, created_at, last_used_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            row.keyHash,
+            row.keyPrefix,
+            row.pubHex,
+            row.label,
+            row.scope,
+            row.agentWif,
+            row.createdAt,
+            row.lastUsedAt,
+        )
+    }
+
+    listMcpApiKeysByPubHex(pubHex: string): McpApiKeyRow[] {
+        return this.sql
+            .exec(
+                "SELECT key_hash, key_prefix, pub_hex, label, scope, agent_wif, created_at, last_used_at FROM mcp_api_key WHERE pub_hex = ? ORDER BY created_at DESC",
+                pubHex,
+            )
+            .toArray()
+            .map(mcpApiKeyRow)
+    }
+
+    findMcpApiKeyByHash(keyHash: string): McpApiKeyRow | null {
+        const r = this.sql
+            .exec(
+                "SELECT key_hash, key_prefix, pub_hex, label, scope, agent_wif, created_at, last_used_at FROM mcp_api_key WHERE key_hash = ?",
+                keyHash,
+            )
+            .toArray()[0]
+        return r ? mcpApiKeyRow(r) : null
+    }
+
+    touchMcpApiKey(keyHash: string, nowMs: number): void {
+        this.sql.exec("UPDATE mcp_api_key SET last_used_at = ? WHERE key_hash = ?", nowMs, keyHash)
+    }
+
+    deleteMcpApiKey(keyHash: string, pubHex: string): boolean {
+        const existing = this.sql
+            .exec("SELECT 1 FROM mcp_api_key WHERE key_hash = ? AND pub_hex = ?", keyHash, pubHex)
+            .toArray()
+        if (existing.length === 0) return false
+        this.sql.exec("DELETE FROM mcp_api_key WHERE key_hash = ? AND pub_hex = ?", keyHash, pubHex)
+        return true
+    }
 }
 
 function passkeyLinkRow(r: SqlRow): PasskeyLinkRow {
@@ -551,6 +612,20 @@ function accountContactsRow(r: SqlRow): AccountContactsRow {
         encContacts: asText(r.enc_contacts),
         iv: asText(r.iv),
         updatedAt: asNumber(r.updated_at),
+    }
+}
+
+function mcpApiKeyRow(r: SqlRow): McpApiKeyRow {
+    const scope = asText(r.scope) === "full" ? "full" : "draft"
+    return {
+        keyHash: asText(r.key_hash),
+        keyPrefix: asText(r.key_prefix),
+        pubHex: asText(r.pub_hex),
+        label: asText(r.label),
+        scope,
+        agentWif: r.agent_wif === null || r.agent_wif === undefined ? null : asText(r.agent_wif),
+        createdAt: asNumber(r.created_at),
+        lastUsedAt: r.last_used_at === null || r.last_used_at === undefined ? null : asNumber(r.last_used_at),
     }
 }
 

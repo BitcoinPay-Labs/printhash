@@ -5,6 +5,7 @@
     import Eye from "@lucide/svelte/icons/eye"
     import EyeOff from "@lucide/svelte/icons/eye-off"
     import Fingerprint from "@lucide/svelte/icons/fingerprint"
+    import KeyRound from "@lucide/svelte/icons/key-round"
     import Link2 from "@lucide/svelte/icons/link-2"
     import LogOut from "@lucide/svelte/icons/log-out"
     import Plus from "@lucide/svelte/icons/plus"
@@ -22,6 +23,15 @@
     import { canShareText, downloadText, shareText } from "#lib/download.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import { inviteLink } from "#lib/invite.js"
+    import {
+        buildMcpClientConfigJson,
+        type IssuedMcpApiKey,
+        issueMcpApiKey,
+        listMcpApiKeys,
+        type McpApiKeyScope,
+        type McpApiKeySummary,
+        revokeMcpApiKey,
+    } from "#lib/mcp-keys.js"
     import {
         type PasskeyErrorCode,
         passkeyAuthenticate,
@@ -55,7 +65,14 @@
     let passkeyError = $state<PasskeyErrorCode | null>(null)
     let passkeyAdded = $state(false)
 
-    /* 秘密鍵は見せるときだけ作り、閉じたら捨てる。開いたときにプロフィール入力を同期する */
+    let mcpKeys = $state<McpApiKeySummary[]>([])
+    let mcpLabel = $state("")
+    let mcpScope = $state<McpApiKeyScope>("draft")
+    let mcpBusy = $state(false)
+    let mcpError = $state(false)
+    let newlyIssuedKey = $state<IssuedMcpApiKey | null>(null)
+
+    /* 秘密鍵は見せるときだけ作り、閉じたら捨てる。開いたときにプロフィール入力と MCP キーを同期する */
     $effect(() => {
         if (!session.keyPanelOpen || !session.key) {
             reveal = false
@@ -63,11 +80,70 @@
             profileSaved = false
             passkeyError = null
             passkeyAdded = false
+            newlyIssuedKey = null
+            mcpError = false
         } else {
             nameInput = session.profile.name
             emailInput = session.profile.email
+            const pubHex = session.key.pubHex
+            void listMcpApiKeys(pubHex)
+                .then((keys) => {
+                    mcpKeys = keys
+                })
+                .catch(() => {
+                    mcpKeys = []
+                })
         }
     })
+
+    async function createMcpKey() {
+        const key = session.key
+        if (!key || mcpBusy) return
+        mcpBusy = true
+        mcpError = false
+        newlyIssuedKey = null
+        try {
+            const issued = await issueMcpApiKey({
+                pubHex: key.pubHex,
+                label: mcpLabel.trim() || "MCP",
+                scope: mcpScope,
+                ...(mcpScope === "full" ? { agentWif: toTestnetWif(key.priv) } : {}),
+            })
+            newlyIssuedKey = issued
+            mcpLabel = ""
+            mcpKeys = [
+                {
+                    keyHash: issued.keyHash,
+                    keyPrefix: issued.keyPrefix,
+                    label: issued.label,
+                    scope: issued.scope,
+                    createdAt: issued.createdAt,
+                    lastUsedAt: null,
+                },
+                ...mcpKeys,
+            ]
+        } catch {
+            mcpError = true
+        } finally {
+            mcpBusy = false
+        }
+    }
+
+    async function removeMcpKey(keyHash: string) {
+        const key = session.key
+        if (!key || mcpBusy) return
+        mcpBusy = true
+        mcpError = false
+        try {
+            await revokeMcpApiKey(keyHash, key.pubHex)
+            mcpKeys = mcpKeys.filter((k) => k.keyHash !== keyHash)
+            if (newlyIssuedKey?.keyHash === keyHash) newlyIssuedKey = null
+        } catch {
+            mcpError = true
+        } finally {
+            mcpBusy = false
+        }
+    }
 
     async function saveProfile(event: SubmitEvent) {
         event.preventDefault()
@@ -271,6 +347,75 @@
                 <h3 class="text-[12.5px] font-medium text-ink-3">{p.inviteLink}</h3>
                 <p class="hash truncate rounded-sm bg-sunken px-2 py-1.5 text-[12px] text-ink-2">{invite}</p>
                 <CopyButton value={invite} label={p.copyInvite} />
+            </section>
+
+            <!-- MCP API キー管理 -->
+            <section class="dash-rule space-y-3 border-t pt-5">
+                <h3 class="text-[13px] font-semibold">{p.mcp.title}</h3>
+
+                {#if mcpError}
+                    <Notice tone="danger" icon={CircleAlert}>{p.mcp.error}</Notice>
+                {/if}
+
+                {#if newlyIssuedKey}
+                    <div class="space-y-2.5 rounded-lg border border-rule-strong bg-surface p-3.5">
+                        <p class="flex items-center gap-1.5 text-[12px] font-medium text-warn">
+                            <ShieldAlert class="size-3.5 shrink-0" />{p.mcp.createdOnce}
+                        </p>
+                        <HashStrip value={newlyIssuedKey.apiKey} class="text-[12px]" />
+                        <div class="flex flex-wrap gap-1.5">
+                            <CopyButton value={newlyIssuedKey.apiKey} label={p.mcp.copyKey} />
+                            <CopyButton
+                                value={buildMcpClientConfigJson(window.location.origin, newlyIssuedKey.apiKey)}
+                                label={p.mcp.copyConfig}
+                            />
+                        </div>
+                    </div>
+                {/if}
+
+                {#if mcpKeys.length > 0}
+                    <ul class="divide-y divide-rule rounded-lg border border-rule bg-paper">
+                        {#each mcpKeys as entry (entry.keyHash)}
+                            <li class="flex items-center justify-between gap-2 px-3 py-2.5">
+                                <div class="flex min-w-0 items-center gap-2.5">
+                                    <KeyRound class="size-4 shrink-0 text-ink-3" />
+                                    <div class="min-w-0">
+                                        <p class="truncate text-[13px] font-medium text-ink">{entry.label}</p>
+                                        <p class="font-mono text-[11px] text-ink-3">
+                                            {entry.keyPrefix} · {entry.scope === "full" ? p.mcp.scopeFull : p.mcp.scopeDraft}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onclick={() => void removeMcpKey(entry.keyHash)}
+                                    aria-label={p.mcp.revoke}
+                                    class="grid size-7 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-danger"
+                                >
+                                    <Trash2 class="size-3.5" />
+                                </button>
+                            </li>
+                        {/each}
+                    </ul>
+                {:else}
+                    <p class="text-[12.5px] text-ink-3">{p.mcp.empty}</p>
+                {/if}
+
+                <div class="space-y-2">
+                    <input
+                        type="text"
+                        placeholder={p.mcp.labelPlaceholder}
+                        bind:value={mcpLabel}
+                        class={inputClass}
+                    />
+                    <select bind:value={mcpScope} class={inputClass}>
+                        <option value="draft">{p.mcp.scopeDraft}</option>
+                        <option value="full">{p.mcp.scopeFull}</option>
+                    </select>
+                    <Button variant="secondary" size="sm" disabled={mcpBusy} onclick={() => void createMcpKey()}>
+                        <Plus class="size-3.5" />{mcpBusy ? p.mcp.creating : p.mcp.create}
+                    </Button>
+                </div>
             </section>
 
             <section class="dash-rule space-y-3 border-t pt-5">

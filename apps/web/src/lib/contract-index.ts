@@ -113,3 +113,26 @@ export async function forgetContract(
     if (bound === null) return SESSION_ENDED
     return updateIndex(bound.keys, storage, (entries) => removeEntry(entries, txid1), null, bound.alive)
 }
+
+/* オフチェーンの支払い完了日を記録する */
+export async function recordContractPaid(
+    txid1: string,
+    paidAt: string,
+    session: SessionCapture | null = captureSession(),
+    storage: IndexStorage | null = browserLocalStorage(),
+): Promise<IndexUpdateResult> {
+    if (session === null) return NO_SESSION
+    const bound = keysFor(session)
+    if (bound === null) return SESSION_ENDED
+    return updateIndex(
+        bound.keys,
+        storage,
+        (entries) => {
+            const prev = findEntry(entries, txid1)
+            if (prev === null) return entries
+            return upsertEntry(entries, { ...prev, paidAt, updatedAt: Date.now() })
+        },
+        txid1,
+        bound.alive,
+    )
+}

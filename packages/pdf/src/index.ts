@@ -19,6 +19,13 @@ export {
     truncateScalars,
 } from "./chars"
 export {
+    type InvoicePdfInput,
+    type ReceiptPdfInput,
+    renderInvoicePdf,
+    renderPromptContractPdf,
+    renderReceiptPdf,
+} from "./commercial-docs"
+export {
     BUNDLED_FONT_SHA256,
     BUNDLED_FONT_URL,
     DEFAULT_PDFJS_ASSETS,

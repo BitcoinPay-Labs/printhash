@@ -57,6 +57,7 @@ export {
 } from "./envelope"
 export * from "./flows"
 export * from "./model"
+export * from "./prompt-contract"
 export * from "./spv"
 export * from "./status"
 export * from "./tx"

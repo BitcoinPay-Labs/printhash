@@ -44,6 +44,8 @@ export interface IndexEntry {
      * LATE_ACCEPT はブロックの時刻で決まったときだけ飛ばす
      */
     readonly expiryBasis?: "block" | "device"
+    /* オフチェーンの支払い完了日（YYYY-MM-DD）。領収書発行時に記録する */
+    readonly paidAt?: string
 }
 
 export const INDEX_MAX_ENTRIES = 500
@@ -105,7 +107,19 @@ function parseLocalTx(v: unknown): StoredLocalTx | null {
 /* 復号した 1 件を厳しく確かめる。復号できても中身は信用しない */
 export function parseIndexEntry(v: unknown): IndexEntry | null {
     if (!isRecord(v)) return null
-    const { txid1, role, title, lastStatus, txid2, localTx1, localTx2, updatedAt, tx2Confirmations, expiryBasis } = v
+    const {
+        txid1,
+        role,
+        title,
+        lastStatus,
+        txid2,
+        localTx1,
+        localTx2,
+        updatedAt,
+        tx2Confirmations,
+        expiryBasis,
+        paidAt,
+    } = v
     if (typeof txid1 !== "string" || !HEX64.test(txid1)) return null
     if (role !== "issuer" && role !== "counterparty") return null
     if (typeof title !== "string" || charCount(title) > TITLE_MAX_CHARS) return null
@@ -134,6 +148,10 @@ export function parseIndexEntry(v: unknown): IndexEntry | null {
     if (expiryBasis !== undefined) {
         if (expiryBasis !== "block" && expiryBasis !== "device") return null
         out.expiryBasis = expiryBasis
+    }
+    if (paidAt !== undefined) {
+        if (typeof paidAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) return null
+        out.paidAt = paidAt
     }
     return out
 }
@@ -239,6 +257,7 @@ export function entryFromStatus(
         out.tx2Confirmations = prev.tx2Confirmations
     // unknown は UNAVAILABLE と一緒にしか来ないので、ここには届かない
     if (report.expiryBasis === "block" || report.expiryBasis === "device") out.expiryBasis = report.expiryBasis
+    if (prev?.paidAt !== undefined) out.paidAt = prev.paidAt
     return out
 }
 

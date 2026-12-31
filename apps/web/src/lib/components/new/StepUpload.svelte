@@ -1,15 +1,26 @@
 <script lang="ts">
     /*
-     * ステップ 1。PDF を選び、ブラウザ内で変換したオンチェーン版を元の PDF と見比べる（SPEC §8.2、§9.1）。
-     * 署名の対象は変換後の版なので、警告があるときは見比べたことのチェックがないと先へ進めない
+     * ステップ 1。自然文メッセージから契約書 PDF を自動生成するか、手元の PDF を選んで
+     * ブラウザ内でオンチェーン版へ変換し、プレビューを確認する（SPEC §8.2、§9.1）
      */
     import CircleCheck from "@lucide/svelte/icons/circle-check"
     import CircleX from "@lucide/svelte/icons/circle-x"
     import FileText from "@lucide/svelte/icons/file-text"
     import FileUp from "@lucide/svelte/icons/file-up"
     import LoaderCircle from "@lucide/svelte/icons/loader-circle"
+    import Sparkles from "@lucide/svelte/icons/sparkles"
     import TriangleAlert from "@lucide/svelte/icons/triangle-alert"
-    import { charCount, TITLE_MAX_CHARS } from "@printhash/bsc"
+    import {
+        charCount,
+        type ContractPromptSpec,
+        decodeDraftPromptParam,
+        FieldType,
+        Locale,
+        Party,
+        parsePromptToContractSpec,
+        type TaxMode,
+        TITLE_MAX_CHARS,
+    } from "@printhash/bsc"
     import type { QualityError, QualityWarning } from "@printhash/pdf"
     import Button from "#lib/components/ui/Button.svelte"
     import Checkbox from "#lib/components/ui/Checkbox.svelte"
@@ -21,7 +32,13 @@
     import { previewRenderInput } from "#lib/contract/render-input.js"
     import { i18n } from "#lib/i18n.svelte.js"
     import type { Messages } from "#lib/i18n/types.js"
-    import { checkMetaText, type DraftPdf, defaultTitle, draftPreviewContract } from "#lib/new/draft.js"
+    import {
+        checkMetaText,
+        type DraftField,
+        type DraftPdf,
+        defaultTitle,
+        draftPreviewContract,
+    } from "#lib/new/draft.js"
     import { clearDone, newContractStore, updateDraft } from "#lib/new/draft-store.js"
     import { newContract } from "#lib/new/state.svelte.js"
     import { session } from "#lib/session.svelte.js"
@@ -33,12 +50,24 @@
     type Load =
         | { kind: "idle" }
         | { kind: "reading" }
+        | { kind: "generating" }
         | { kind: "converting"; done: number; total: number }
         | { kind: "error"; message: (t: Messages) => string }
 
     const u = $derived(i18n.t.newContract.upload)
+    const pr = $derived(i18n.t.newContract.upload.prompt)
     const draft = $derived(newContract.draft)
     const pdf = $derived(draft.pdf)
+
+    let mode = $state<"prompt" | "upload">("prompt")
+    let promptInput = $state("")
+    let activeSpec = $state<ContractPromptSpec | null>(null)
+    let workInput = $state("")
+    let amountInput = $state("")
+    let taxMode = $state<TaxMode>("tax_included")
+    let paymentMethodInput = $state("")
+    let deliveryDueInput = $state("")
+    let paymentDueInput = $state("")
 
     let load = $state<Load>({ kind: "idle" })
     let tab = $state<"onchain" | "original">("onchain")
@@ -47,18 +76,84 @@
     let replaceTarget = $state<File | null>(null)
     let run = 0
     let ctrl: AbortController | null = null
-    const busy = $derived(load.kind === "reading" || load.kind === "converting")
+    let draftParamHandled = false
+    const busy = $derived(load.kind === "reading" || load.kind === "converting" || load.kind === "generating")
 
     $effect(() => () => {
         run++
         ctrl?.abort()
     })
 
+    /* URL の ?draft= から MCP 下書きを自動展開する */
+    $effect(() => {
+        if (draftParamHandled || typeof window === "undefined") return
+        const params = new URLSearchParams(window.location.search)
+        const raw = params.get("draft")
+        if (!raw) return
+        draftParamHandled = true
+        const decoded = decodeDraftPromptParam(raw)
+        if (!decoded) return
+        mode = "prompt"
+        const base = parsePromptToContractSpec(decoded.rawPrompt ?? decoded.title ?? "", {
+            issuerName: session.profile.name || undefined,
+            counterpartyName: decoded.counterpartyName || undefined,
+        })
+        const merged: ContractPromptSpec = {
+            ...base,
+            ...(decoded.title ? { title: decoded.title } : {}),
+            ...(decoded.workDescription ? { workDescription: decoded.workDescription } : {}),
+            ...(typeof decoded.amountYen === "number" ? { amountYen: decoded.amountYen } : {}),
+            ...(decoded.taxMode ? { taxMode: decoded.taxMode } : {}),
+            ...(decoded.paymentMethod ? { paymentMethod: decoded.paymentMethod } : {}),
+            ...(decoded.deliveryDue ? { deliveryDue: decoded.deliveryDue } : {}),
+            ...(decoded.paymentDue ? { paymentDue: decoded.paymentDue } : {}),
+        }
+        promptInput = merged.rawPrompt || merged.workDescription
+        syncSpecToInputs(merged)
+        void generateFromSpec(merged)
+    })
+
+    function syncSpecToInputs(spec: ContractPromptSpec) {
+        activeSpec = spec
+        workInput = spec.workDescription
+        amountInput = spec.amountYen > 0 ? String(spec.amountYen) : ""
+        taxMode = spec.taxMode
+        paymentMethodInput = spec.paymentMethod
+        deliveryDueInput = spec.deliveryDue
+        paymentDueInput = spec.paymentDue
+    }
+
+    function defaultSignatureFields(locale: Locale): DraftField[] {
+        const ja = locale === Locale.Ja
+        return [
+            {
+                id: "auto-issuer-sig",
+                type: FieldType.Signature,
+                assignee: Party.Issuer,
+                page: 1,
+                rect: { xPct: 9.4, yPct: 84.5, widthPct: 37, heightPct: 6.8 },
+                required: true,
+                label: ja ? "甲の署名" : "Client signature",
+                fontSize_qq: 0,
+            },
+            {
+                id: "auto-counterparty-sig",
+                type: FieldType.Signature,
+                assignee: Party.Counterparty,
+                page: 1,
+                rect: { xPct: 53.6, yPct: 84.5, widthPct: 37, heightPct: 6.8 },
+                required: true,
+                label: ja ? "乙の署名" : "Contractor signature",
+                fontSize_qq: 0,
+            },
+        ]
+    }
+
     const previewInput = $derived.by(() => {
         const key = session.key
         if (!pdf || !key) return null
         return previewRenderInput(
-            draftPreviewContract(pdf, { title: pdf.fileName, issuerPub33: key.pub33, locale: newContract.docLocale }),
+            draftPreviewContract(pdf, { title: draft.title || pdf.fileName, issuerPub33: key.pub33, locale: newContract.docLocale }),
         )
     })
 
@@ -77,6 +172,94 @@
         return (t) => t.newContract.upload.extractFailed
     }
 
+    async function generateFromPrompt() {
+        const text = promptInput.trim()
+        if (!text) {
+            load = { kind: "error", message: (t) => t.newContract.upload.prompt.emptyError }
+            return
+        }
+        const current = newContractStore.getState().draft
+        const spec = parsePromptToContractSpec(text, {
+            issuerName: current.issuerName || session.profile.name || undefined,
+            counterpartyName: current.counterpartyName || undefined,
+        })
+        syncSpecToInputs(spec)
+        await generateFromSpec(spec)
+    }
+
+    async function regenerateFromEdits() {
+        if (!activeSpec) return
+        const parsedAmount = Number(amountInput.replace(/[^\d]/g, ""))
+        const current = newContractStore.getState().draft
+        const updated: ContractPromptSpec = {
+            ...activeSpec,
+            title: current.title.trim() || activeSpec.title,
+            workDescription: workInput.trim() || activeSpec.workDescription,
+            amountYen: Number.isFinite(parsedAmount) ? parsedAmount : 0,
+            taxMode,
+            paymentMethod: paymentMethodInput.trim() || activeSpec.paymentMethod,
+            deliveryDue: deliveryDueInput.trim() || activeSpec.deliveryDue,
+            paymentDue: paymentDueInput.trim() || activeSpec.paymentDue,
+            issuerName: current.issuerName || session.profile.name || activeSpec.issuerName,
+            counterpartyName: current.counterpartyName || activeSpec.counterpartyName,
+        }
+        activeSpec = updated
+        await generateFromSpec(updated)
+    }
+
+    async function generateFromSpec(spec: ContractPromptSpec) {
+        const mine = ++run
+        ctrl?.abort()
+        const c = new AbortController()
+        ctrl = c
+        load = { kind: "generating" }
+        try {
+            const [{ renderPromptContractPdf, extractPdf }, font] = await Promise.all([
+                import("@printhash/pdf"),
+                getBundledFont(),
+            ])
+            if (mine !== run || c.signal.aborted) return
+            const bytes = await renderPromptContractPdf(spec, font)
+            if (mine !== run || c.signal.aborted) return
+            const fileName = `${spec.title}.pdf`
+            const result = await extractPdf(bytes, {
+                font,
+                fileName,
+                signal: c.signal,
+            })
+            if (mine !== run || c.signal.aborted) return
+            const next: DraftPdf = {
+                bytes,
+                fileName,
+                pages: result.pages,
+                text: result.text,
+                graphics: result.graphics,
+                source: result.source,
+                quality: result.quality,
+            }
+            clearDone()
+            updateDraft((d) => ({
+                ...d,
+                pdf: next,
+                title: spec.title,
+                issuerName: d.issuerName || session.profile.name || "",
+                locale: spec.locale,
+                qualityAck: result.quality.warnings.length === 0,
+                fields: d.fields.length > 0 ? d.fields : defaultSignatureFields(spec.locale),
+                fills: d.fields.length > 0 ? d.fills : {},
+            }))
+            page = 1
+            tab = "onchain"
+            load = { kind: "idle" }
+        } catch (e) {
+            if (mine !== run) return
+            const aborted = (e as { name?: unknown } | null)?.name === "AbortError" || c.signal.aborted
+            load = aborted ? { kind: "idle" } : { kind: "error", message: extractErrorText(e) }
+        } finally {
+            if (ctrl === c) ctrl = null
+        }
+    }
+
     function choose(file: File | undefined) {
         if (!file || busy) return
         if (!(file.type === "application/pdf" || /\.pdf$/i.test(file.name))) {
@@ -88,7 +271,6 @@
             return
         }
         const current = newContractStore.getState().draft
-        // 置いた欄と記入を消すことになるので、確かめてから読み込む
         if (current.fields.length > 0 || Object.keys(current.fills).length > 0) {
             replaceTarget = file
             return
@@ -98,6 +280,7 @@
 
     async function convert(file: File) {
         replaceTarget = null
+        activeSpec = null
         const mine = ++run
         ctrl?.abort()
         const c = new AbortController()
@@ -223,6 +406,18 @@
 {/snippet}
 
 <div class="space-y-6">
+    <div class="max-w-xs">
+        <Segmented
+            bind:value={mode}
+            label={u.title}
+            size="sm"
+            options={[
+                { value: "prompt", label: pr.tabPrompt },
+                { value: "upload", label: pr.tabUpload },
+            ]}
+        />
+    </div>
+
     {#if replaceTarget}
         <Notice tone="warn" icon={TriangleAlert}>
             {u.replaceConfirm}
@@ -233,7 +428,74 @@
         </Notice>
     {/if}
 
-    {#if busy}
+    {#if mode === "prompt"}
+        <section class="{cardClass} space-y-4 p-5">
+            <Field label={pr.inputLabel} for="prompt-contract-input">
+                <textarea
+                    id="prompt-contract-input"
+                    rows="3"
+                    bind:value={promptInput}
+                    placeholder={pr.placeholder}
+                    class="{inputClass} h-auto py-2.5 leading-relaxed"
+                ></textarea>
+            </Field>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button
+                    type="button"
+                    class={textActionClass}
+                    onclick={() => {
+                        promptInput = pr.sampleText
+                    }}
+                >
+                    <Sparkles class="size-3.5" />{pr.sampleLabel}
+                </button>
+                <Button disabled={busy} onclick={() => void generateFromPrompt()}>
+                    {#if load.kind === "generating"}
+                        <LoaderCircle class="size-4 animate-spin" />{pr.generating}
+                    {:else}
+                        <Sparkles class="size-4" />{pr.generate}
+                    {/if}
+                </Button>
+            </div>
+        </section>
+
+        {#if activeSpec && pdf}
+            <section class="{cardClass} space-y-4 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-[14px] font-semibold">{pr.summaryTitle}</h2>
+                    <Button variant="secondary" size="sm" disabled={busy} onclick={() => void regenerateFromEdits()}>
+                        {pr.regenerate}
+                    </Button>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <Field label={pr.workLabel} for="spec-work">
+                        <input id="spec-work" class={inputClass} bind:value={workInput} />
+                    </Field>
+                    <Field label={pr.amountLabel} for="spec-amount">
+                        <input id="spec-amount" inputmode="numeric" class={inputClass} bind:value={amountInput} />
+                    </Field>
+                    <Field label={pr.taxLabel} for="spec-tax">
+                        <select id="spec-tax" class={inputClass} bind:value={taxMode}>
+                            <option value="tax_included">{pr.taxIncluded}</option>
+                            <option value="tax_excluded">{pr.taxExcluded}</option>
+                            <option value="withholding">{pr.withholding}</option>
+                        </select>
+                    </Field>
+                    <Field label={pr.paymentMethodLabel} for="spec-method">
+                        <input id="spec-method" class={inputClass} bind:value={paymentMethodInput} />
+                    </Field>
+                    <Field label={pr.deliveryDueLabel} for="spec-delivery">
+                        <input id="spec-delivery" class={inputClass} bind:value={deliveryDueInput} />
+                    </Field>
+                    <Field label={pr.paymentDueLabel} for="spec-paydue">
+                        <input id="spec-paydue" class={inputClass} bind:value={paymentDueInput} />
+                    </Field>
+                </div>
+            </section>
+        {/if}
+    {/if}
+
+    {#if busy && load.kind !== "generating"}
         <div class="mx-auto max-w-2xl {cardClass} p-6">
             <div class="flex items-center gap-4">
                 <span class="grid size-11 shrink-0 place-items-center rounded-md bg-sunken text-ink-2"><FileText class="size-5" /></span>
@@ -259,7 +521,9 @@
             {#if load.kind === "error"}
                 <Notice tone="danger" icon={TriangleAlert}>{load.message(i18n.t)}</Notice>
             {/if}
-            {@render dropZone()}
+            {#if mode === "upload"}
+                {@render dropZone()}
+            {/if}
         </div>
     {:else}
         <div class="grid gap-8">

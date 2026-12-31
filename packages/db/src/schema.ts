@@ -105,4 +105,16 @@ export const SCHEMA: readonly string[] = [
         iv TEXT NOT NULL,
         updated_at INTEGER NOT NULL
     )`,
+    // MCP サーバー接続用の API キー（生キーは保存せず SHA-256 ハッシュのみ保持）
+    `CREATE TABLE IF NOT EXISTS mcp_api_key (
+        key_hash TEXT PRIMARY KEY,
+        key_prefix TEXT NOT NULL,
+        pub_hex TEXT NOT NULL,
+        label TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        agent_wif TEXT,
+        created_at INTEGER NOT NULL,
+        last_used_at INTEGER
+    )`,
+    "CREATE INDEX IF NOT EXISTS mcp_api_key_pub ON mcp_api_key (pub_hex)",
 ]

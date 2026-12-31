@@ -16,6 +16,7 @@
     import LoadingView from "#lib/components/contract/LoadingView.svelte"
     import OriginalCheck from "#lib/components/contract/OriginalCheck.svelte"
     import PartiesCard from "#lib/components/contract/PartiesCard.svelte"
+    import RelatedDocsCard from "#lib/components/contract/RelatedDocsCard.svelte"
     import ResponsePanel from "#lib/components/contract/ResponsePanel.svelte"
     import StatusCard from "#lib/components/contract/StatusCard.svelte"
     import CopyButton from "#lib/components/ui/CopyButton.svelte"
@@ -43,7 +44,7 @@
     import { type LoadStage, runStatus, StagedReader } from "#lib/c/status-run.js"
     import { contractChainReader, crossCheckFn, relayClient } from "#lib/chain-clients.js"
     import { NETWORK } from "#lib/config.js"
-    import { findMyEntry, recordStatus } from "#lib/contract-index.js"
+    import { findMyEntry, recordContractPaid, recordStatus } from "#lib/contract-index.js"
     import { prefetchBundledFont } from "#lib/contract-render.js"
     import { renderInputFromStatus } from "#lib/contract/render-input.js"
     import { chainErrorText, contractActions } from "#lib/contract/status.js"
@@ -85,6 +86,7 @@
     let responding = $state<{ type: ResponseType; stage: "check" | "submit" | "refresh" } | null>(null)
     let notice = $state.raw<ContractNotice | null>(null)
     let resendable = $state.raw<{ prepared: PreparedResponse; type: ResponseType } | null>(null)
+    let paidAt = $state<string | null>(null)
 
     const rendered = new RenderedContract(() => view?.input ?? null)
 
@@ -106,6 +108,7 @@
         prefetchBundledFont()
         const entry = await findMyEntry(id).catch(() => null)
         if (!current()) return null
+        if (entry?.paidAt) paidAt = entry.paidAt
         // 帯は、この判定で WoC が実際に答えたときだけ出す
         const reader = contractChainReader(() => {
             if (current()) setWocFallback(true)
@@ -394,6 +397,15 @@
                 onresend={() => void resend()}
             />
             <PartiesCard {meta} role={report.role} />
+            <RelatedDocsCard
+                {report}
+                {contract}
+                {paidAt}
+                onmarkpaid={async (date) => {
+                    paidAt = date
+                    await recordContractPaid(id, date, session).catch(() => undefined)
+                }}
+            />
             <ChainRecord {report} {contract} txid={id} />
             <DownloadsCard {report} {actions} input={view?.input ?? null} screenPdf={rendered.pdf} />
             <OriginalCheck source={contract.doc.source} />
